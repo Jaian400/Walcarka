@@ -1,0 +1,13 @@
+to do:
+
+jeden overview:
+- lista paneli -> zaznaczasz ktore panele chcesz 
+- ustawiasz po jednym panelu
+
+LEWA: kontrola
+
+PRAWA : lista paneli wybranych
+
+lewa reka ustawiaj - > recznie ustawiaj kazdy panel
+
+czcionka na wykresach

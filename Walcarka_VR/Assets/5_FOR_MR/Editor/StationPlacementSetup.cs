@@ -29,7 +29,7 @@ public static class StationPlacementSetup
         var station = (Transform)settings.FindProperty("stationRoot").objectReferenceValue;
         var reference = (Transform)settings.FindProperty("reference").objectReferenceValue;
         var head = FindTransform("CenterEyeAnchor");
-        var controller = FindTransform("RightControllerAnchor");
+        var controller = FindTransform("LeftControllerAnchor");
         if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/5_FOR_MR/Prefabs", "Placement");
         var previewMaterial = GetMaterial("PlacementPreview", new Color(0.05f, 0.85f, 1f, 0.28f), true);
         var previewAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PreviewPath);

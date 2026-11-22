@@ -221,10 +221,10 @@ MonoBehaviour:
   m_Grids:
   - m_Show: 1
     m_LayoutIndex: -1
-    m_Left: 0.11
-    m_Right: 0.08
+    m_Left: 110
+    m_Right: 110
     m_Top: 0.22
-    m_Bottom: 0.14
+    m_Bottom: 124
     m_BackgroundColor:
       serializedVersion: 2
       rgba: 0
@@ -291,7 +291,7 @@ MonoBehaviour:
         m_Rotate: 0
         m_AutoColor: 0
         m_Color: {r: 0, g: 0, b: 0, a: 0}
-        m_FontSize: 60
+        m_FontSize: 72
         m_FontStyle: 0
         m_LineSpacing: 1
         m_Alignment: 4
@@ -619,7 +619,7 @@ MonoBehaviour:
     m_Offset: 0
     m_Min: 0
     m_Max: 0
-    m_SplitNumber: 0
+    m_SplitNumber: 5
     m_Interval: 0
     m_BoundaryGap: 1
     m_MaxCache: 0
@@ -658,7 +658,7 @@ MonoBehaviour:
         m_DashLength: 4
         m_DotLength: 2
         m_GapLength: 2
-      m_OnZero: 1
+      m_OnZero: 0
       m_StartExtendLength: 0
       m_EndExtendLength: 0
       m_ShowArrow: 0
@@ -672,13 +672,13 @@ MonoBehaviour:
           rgba: 0
     m_AxisName:
       m_Show: 1
-      m_Name: axisName
+      m_Name: "Czas"
       m_OnZero: 0
       m_LabelStyle:
         m_Show: 1
-        m_Position: 10
+        m_Position: 9
         m_AutoOffset: 0
-        m_Offset: {x: 5, y: 0, z: 0}
+        m_Offset: {x: 0, y: -95, z: 0}
         m_Rotate: 0
         m_AutoRotate: 0
         m_Distance: 0
@@ -721,7 +721,7 @@ MonoBehaviour:
           m_Rotate: 0
           m_AutoColor: 0
           m_Color: {r: 0, g: 0, b: 0, a: 0}
-          m_FontSize: 0
+          m_FontSize: 40
           m_FontStyle: 0
           m_LineSpacing: 1
           m_Alignment: 4
@@ -759,7 +759,7 @@ MonoBehaviour:
       m_Offset: {x: 0, y: 0, z: 0}
       m_Rotate: 0
       m_AutoRotate: 0
-      m_Distance: 8
+      m_Distance: 12
       m_Formatter: 
       m_NumericFormatter: 
       m_Width: 0
@@ -799,7 +799,7 @@ MonoBehaviour:
         m_Rotate: 0
         m_AutoColor: 0
         m_Color: {r: 0, g: 0, b: 0, a: 0}
-        m_FontSize: 0
+        m_FontSize: 50
         m_FontStyle: 0
         m_LineSpacing: 1
         m_Alignment: 4
@@ -988,7 +988,7 @@ MonoBehaviour:
         m_DashLength: 4
         m_DotLength: 2
         m_GapLength: 2
-      m_OnZero: 1
+      m_OnZero: 0
       m_StartExtendLength: 0
       m_EndExtendLength: 0
       m_ShowArrow: 0
@@ -1002,14 +1002,14 @@ MonoBehaviour:
           rgba: 0
     m_AxisName:
       m_Show: 1
-      m_Name: axisName
+      m_Name: "Pr\u0119dko\u015b\u0107 [m/min]"
       m_OnZero: 0
       m_LabelStyle:
         m_Show: 1
-        m_Position: 10
+        m_Position: 9
         m_AutoOffset: 0
-        m_Offset: {x: 0, y: 22, z: 0}
-        m_Rotate: 0
+        m_Offset: {x: -66, y: 0, z: 0}
+        m_Rotate: 90
         m_AutoRotate: 0
         m_Distance: 0
         m_Formatter: 
@@ -1051,7 +1051,7 @@ MonoBehaviour:
           m_Rotate: 0
           m_AutoColor: 0
           m_Color: {r: 0, g: 0, b: 0, a: 0}
-          m_FontSize: 0
+          m_FontSize: 40
           m_FontStyle: 0
           m_LineSpacing: 1
           m_Alignment: 4
@@ -1089,9 +1089,9 @@ MonoBehaviour:
       m_Offset: {x: 0, y: 0, z: 0}
       m_Rotate: 0
       m_AutoRotate: 0
-      m_Distance: 8
+      m_Distance: 12
       m_Formatter: 
-      m_NumericFormatter: 
+      m_NumericFormatter: 0.###
       m_Width: 0
       m_Height: 0
       m_FixedX: 0
@@ -1129,7 +1129,7 @@ MonoBehaviour:
         m_Rotate: 0
         m_AutoColor: 0
         m_Color: {r: 0, g: 0, b: 0, a: 0}
-        m_FontSize: 0
+        m_FontSize: 50
         m_FontStyle: 0
         m_LineSpacing: 1
         m_Alignment: 4
@@ -4414,11 +4414,11 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 60
+    m_FontSize: 72
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 60
+    m_MaxSize: 72
     m_Alignment: 1
     m_AlignByGeometry: 0
     m_RichText: 1

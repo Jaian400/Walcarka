@@ -511,7 +511,7 @@ Transform:
   m_GameObject: {fileID: 2982460446428875195}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: -0.136}
   m_LocalScale: {x: 0.1, y: 0.1, z: 0.1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -531,7 +531,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Meta.XR.BuildingBlocks::Meta.XR.BuildingBlocks.BuildingBlock
   blockId: 7358e191-33b7-43ca-b066-b2f00531ac66
-  instanceId: e8bff462-225f-4892-9b09-f5c0b0f656db
+  instanceId: 54520765-685b-46a4-ae73-843599e9237c
   version: 1
   installationRoutineCheckpoint:
     _installationRoutineId: 
@@ -2047,7 +2047,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Meta.XR.BuildingBlocks::Meta.XR.BuildingBlocks.BuildingBlock
   blockId: f8766c17-aaf8-4b55-9431-de8deea83842
-  instanceId: 01aa4983-0542-41c5-b8ff-39f8211c890c
+  instanceId: d631837e-dff9-4aeb-af0e-c1e73729d484
   version: 1
   installationRoutineCheckpoint:
     _installationRoutineId: f8338144-8280-4ff6-9455-ae2bb9c20fe8
@@ -2299,7 +2299,7 @@ Transform:
   m_GameObject: {fileID: 7115831297457022545}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.8813868, z: -0, w: 0.47239536}
-  m_LocalPosition: {x: 0.1182096, y: 0, z: -0.6099484}
+  m_LocalPosition: {x: 0.1182096, y: 0, z: -0.8409486}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -2513,7 +2513,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3158914936708797236, guid: 2dca943cc0f1a4d4e829be129b057937, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -1.6019998
+      value: -1.833
       objectReference: {fileID: 0}
     - target: {fileID: 3158914936708797236, guid: 2dca943cc0f1a4d4e829be129b057937, type: 3}
       propertyPath: m_LocalRotation.w
@@ -2580,7 +2580,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 847262630645460611, guid: e637d9be8e24cae4ea05a3d945a3fe35, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -1.083
+      value: -1.314
       objectReference: {fileID: 0}
     - target: {fileID: 847262630645460611, guid: e637d9be8e24cae4ea05a3d945a3fe35, type: 3}
       propertyPath: m_LocalRotation.w

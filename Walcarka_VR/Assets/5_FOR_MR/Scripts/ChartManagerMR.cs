@@ -80,6 +80,64 @@ public sealed class ChartManagerMR : MonoBehaviour
         Unsubscribe();
     }
 
+    private void LateUpdate()
+    {
+        if (!chartInitialized || activeChart == null) return;
+        var grid = activeChart.GetChartComponent<GridCoord>();
+        var xAxis = activeChart.GetChartComponent<XAxis>();
+        var yAxis = activeChart.GetChartComponent<YAxis>();
+        if (grid == null || xAxis == null || yAxis == null ||
+            xAxis.context.labelObjectList.Count == 0 || yAxis.context.labelObjectList.Count == 0) return;
+
+        Vector2 xLabels = MeasureAxisLabels(xAxis);
+        Vector2 yLabels = MeasureAxisLabels(yAxis);
+        Vector2 xName = MeasureAxisName(xAxis);
+        Vector2 yName = MeasureAxisName(yAxis);
+        Vector3 margins = CalculateAxisMargins(xLabels, yLabels, xName, yName);
+        if (Mathf.Abs(grid.left - margins.x) > 0.5f) grid.left = margins.x;
+        if (Mathf.Abs(grid.bottom - margins.y) > 0.5f) grid.bottom = margins.y;
+        if (Mathf.Abs(grid.right - margins.z) > 0.5f) grid.right = margins.z;
+        xAxis.axisName.labelStyle.offset = new Vector3(0f,
+            -Mathf.Ceil(12f + xLabels.y + (xName.y > 0f ? 8f + xName.y / 2f : 0f)), 0f);
+        yAxis.axisName.labelStyle.offset = new Vector3(
+            -Mathf.Ceil(12f + yLabels.x + (yName.x > 0f ? 8f + yName.x / 2f : 0f)), 0f, 0f);
+    }
+
+    private static Vector2 MeasureAxisLabels(Axis axis)
+    {
+        Vector2 size = Vector2.zero;
+        foreach (var label in axis.context.labelObjectList)
+        {
+            if (label == null || label.text == null) continue;
+            size.x = Mathf.Max(size.x, label.text.GetPreferredWidth());
+            size.y = Mathf.Max(size.y, label.text.GetPreferredHeight());
+        }
+        return size;
+    }
+
+    private static Vector2 MeasureAxisName(Axis axis)
+    {
+        if (!axis.axisName.show || string.IsNullOrEmpty(axis.axisName.name) || axis.gameObject == null)
+            return Vector2.zero;
+        Transform nameObject = axis.gameObject.transform.Find("name");
+        var label = nameObject != null ? nameObject.GetComponent<ChartLabel>() : null;
+        if (label == null || label.text == null) return Vector2.zero;
+        float width = label.text.GetPreferredWidth();
+        float height = label.text.GetPreferredHeight();
+        float angle = axis.axisName.labelStyle.rotate * Mathf.Deg2Rad;
+        float cosine = Mathf.Abs(Mathf.Cos(angle));
+        float sine = Mathf.Abs(Mathf.Sin(angle));
+        return new Vector2(width * cosine + height * sine, width * sine + height * cosine);
+    }
+
+    private static Vector3 CalculateAxisMargins(Vector2 xLabels, Vector2 yLabels, Vector2 xName, Vector2 yName)
+    {
+        return new Vector3(
+            (float)Math.Ceiling(Math.Max(24f + yLabels.x + (yName.x > 0f ? 8f + yName.x : 0f), 12f + xLabels.x / 2f)),
+            (float)Math.Ceiling(24f + xLabels.y + (xName.y > 0f ? 8f + xName.y : 0f)),
+            (float)Math.Ceiling(12f + xLabels.x / 2f));
+    }
+
     public void BindDataBuffer(StationDataBuffer buffer)
     {
         Unsubscribe();
@@ -456,21 +514,15 @@ public sealed class ChartManagerMR : MonoBehaviour
             xAxis.axisLabel.formatterFunction = (index, value, category, content) =>
                 TimeSpan.FromSeconds(Math.Max(0d, value)).ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture);
             xAxis.axisLabel.show = true;
-            xAxis.axisLabel.textStyle.fontSize = 30;
+            xAxis.axisLabel.textStyle.fontSize = 50;
+            xAxis.splitNumber = 5;
+            ConfigureAxisTitle(xAxis, true);
             xAxis.axisName.name = "Czas";
             if (mode != ChartMode.Line)
             {
                 xAxis.axisLabel.formatterFunction = null;
                 xAxis.axisName.name = mode == ChartMode.LatestBars ? "Siła [kN]" : AxisTitle(scatterXMetric);
                 xAxis.axisLabel.numericFormatter = "F2";
-            }
-            if (mode == ChartMode.LatestBars)
-            {
-                xAxis.splitNumber = 5;
-                xAxis.axisLine.onZero = false;
-                xAxis.axisName.onZero = false;
-                xAxis.axisName.labelStyle.position = LabelStyle.Position.Middle;
-                xAxis.axisName.labelStyle.offset = new Vector3(0f, -75f, 0f);
             }
         }
         if (yAxis != null)
@@ -479,7 +531,10 @@ public sealed class ChartManagerMR : MonoBehaviour
             yAxis.minMaxType = Axis.AxisMinMaxType.Default;
             yAxis.splitNumber = 5;
             yAxis.axisLabel.show = true;
-            yAxis.axisLabel.textStyle.fontSize = 30;
+            yAxis.axisLabel.textStyle.fontSize = 50;
+            ConfigureAxisTitle(yAxis, false);
+            if (string.IsNullOrEmpty(yAxis.axisLabel.numericFormatter))
+                yAxis.axisLabel.numericFormatter = "0.###";
             yAxis.type = Axis.AxisType.Value;
             yAxis.axisName.name = (renderedMetrics.Count > 1 ? "Wartość" : GetMetricName(selectedMetric)) +
                 " [" + GetMetricUnit(selectedMetric) + "]";
@@ -512,6 +567,18 @@ public sealed class ChartManagerMR : MonoBehaviour
             }
         }
         activeChart.RefreshChart();
+    }
+
+    private static void ConfigureAxisTitle(Axis axis, bool horizontal)
+    {
+        axis.axisLine.onZero = false;
+        axis.axisLabel.onZero = false;
+        axis.axisLabel.distance = 12f;
+        axis.axisName.onZero = false;
+        axis.axisName.labelStyle.position = LabelStyle.Position.Middle;
+        axis.axisName.labelStyle.rotate = horizontal ? 0f : 90f;
+        axis.axisName.labelStyle.offset = Vector3.zero;
+        axis.axisName.labelStyle.textStyle.fontSize = 40;
     }
 
     private static string AxisTitle(MetricType metric)

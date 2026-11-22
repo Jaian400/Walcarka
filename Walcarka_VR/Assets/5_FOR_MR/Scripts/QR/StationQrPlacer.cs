@@ -311,10 +311,10 @@ public sealed class StationQrPlacer : MonoBehaviour
                 return;
             }
             ProcessManualInput(IsControllerTracked(),
-                OVRInput.Get(OVRInput.Button.PrimaryIndexTrigger, OVRInput.Controller.RTouch),
-                OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger, OVRInput.Controller.RTouch),
+                OVRInput.Get(OVRInput.Button.PrimaryIndexTrigger, OVRInput.Controller.LTouch),
+                OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger, OVRInput.Controller.LTouch),
                 OVRInput.GetDown(OVRInput.Button.Two, OVRInput.Controller.RTouch),
-                OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick, OVRInput.Controller.RTouch), Time.unscaledDeltaTime);
+                OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick, OVRInput.Controller.LTouch), Time.unscaledDeltaTime);
         }
         else if (State == PlacementState.ScanningQr) UpdateQrPlacement();
     }
@@ -339,9 +339,9 @@ public sealed class StationQrPlacer : MonoBehaviour
     {
         return !paused && focused && controllerOrigin != null && head != null &&
                controllerOrigin.gameObject.activeInHierarchy && head.gameObject.activeInHierarchy &&
-               OVRInput.IsControllerConnected(OVRInput.Controller.RTouch) &&
-               OVRInput.GetControllerPositionTracked(OVRInput.Controller.RTouch) &&
-               OVRInput.GetControllerOrientationTracked(OVRInput.Controller.RTouch);
+               OVRInput.IsControllerConnected(OVRInput.Controller.LTouch) &&
+               OVRInput.GetControllerPositionTracked(OVRInput.Controller.LTouch) &&
+               OVRInput.GetControllerOrientationTracked(OVRInput.Controller.LTouch);
     }
 
     private void ProcessManualInput(bool tracked, bool triggerHeld, bool triggerDown, bool cancelDown, Vector2 stick, float elapsed)
@@ -355,7 +355,7 @@ public sealed class StationQrPlacer : MonoBehaviour
         if (!tracked || !IsFinite(controllerOrigin.position) || !IsFinite(controllerOrigin.forward) || !IsFinite(head.position))
         {
             InterruptManualPlacement();
-            Report("Brak śledzenia prawego kontrolera. Sprawdź kontroler i zwolnij spust.");
+            Report("Brak śledzenia lewego kontrolera. Sprawdź kontroler i zwolnij spust.");
             return;
         }
         if (State == PlacementState.AwaitingTriggerRelease)

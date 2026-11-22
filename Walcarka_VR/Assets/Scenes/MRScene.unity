@@ -5040,8 +5040,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: "X (lewy): ustaw lub przesu\u0144 panele r\u0119cznie.\nY (lewy): ponownie
-    skanuj QR.\nPrawy kontroler: wska\u017C miejsce ustawienia.\nPrawy dr\u0105\u017Cek:
-    g\xF3ra/d\xF3\u0142 \u2013 odleg\u0142o\u015B\u0107, lewo/prawo \u2013 obr\xF3t.\nPrawy
+    skanuj QR.\nLewy kontroler: wska\u017C miejsce ustawienia.\nLewy dr\u0105\u017Cek:
+    g\xF3ra/d\xF3\u0142 \u2013 odleg\u0142o\u015B\u0107, lewo/prawo \u2013 obr\xF3t.\nLewy
     spust: naci\u015Bnij i zwolnij, aby zatwierdzi\u0107.\nB (prawy): przywr\xF3\u0107
     poprzedni\u0105 zatwierdzon\u0105 pozycj\u0119."
   m_isRightToLeft: 0
@@ -5705,7 +5705,7 @@ MonoBehaviour:
   reference: {fileID: 526804269475754553}
   expectedPayload: Walcarka
   placementMode: 2
-  controllerOrigin: {fileID: 1051503170}
+  controllerOrigin: {fileID: 1009842077}
   head: {fileID: 499296224}
   placementPreview: {fileID: 600000000000031001}
   initialDistance: 1.5

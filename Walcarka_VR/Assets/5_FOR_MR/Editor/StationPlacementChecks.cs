@@ -39,7 +39,7 @@ public static class StationPlacementChecks
         Require(placer.isActiveAndEnabled, "Placement owner is active before startup");
         Require(Valid(placer), "Scene references and settings valid");
         Require(Get<StationQrPlacer.PlacementMode>(placer, "placementMode") == StationQrPlacer.PlacementMode.Auto, "Scene selects Auto");
-        Require(Get<Transform>(placer, "controllerOrigin").name == "RightControllerAnchor", "Right controller assigned");
+        Require(Get<Transform>(placer, "controllerOrigin").name == "LeftControllerAnchor", "Left controller assigned");
         Require(Get<Transform>(placer, "head").name == "CenterEyeAnchor", "Head assigned");
         Require(Get<Vector3>(placer, "rotationOffsetEuler") == new Vector3(0f, -88f, 0f), "QR calibration preserved");
         var preview = Get<Transform>(placer, "placementPreview");
