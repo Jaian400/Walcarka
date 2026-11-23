@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Meta.XR.MRUtilityKit;
+using Oculus.Interaction;
+using TMPro;
 using UnityEngine;
 
 [DisallowMultipleComponent]
@@ -8,6 +10,29 @@ public sealed class StationQrPlacer : MonoBehaviour
 {
     public enum PlacementMode { QR = 0, Manual = 1, Auto = 2 }
     public enum PlacementState { Idle, Placing, AwaitingTriggerRelease, Placed, ScanningQr, DetectingMode }
+
+    public sealed class PanelTarget
+    {
+        public string Id { get; }
+        public string DisplayName { get; }
+        public Transform Root { get; }
+        public Transform Reference { get; }
+        public Vector2 Size { get; }
+        public float FacingYawOffset { get; }
+        public bool IsPlaced { get; internal set; }
+        public Pose ConfirmedPose { get; internal set; }
+
+        public PanelTarget(string id, string displayName, Transform root, Transform reference,
+            Vector2 size, float facingYawOffset)
+        {
+            Id = id;
+            DisplayName = displayName;
+            Root = root;
+            Reference = reference;
+            Size = size;
+            FacingYawOffset = facingYawOffset;
+        }
+    }
 
     [Header("Assign scene objects")]
     [SerializeField] private MRUK mruk;
@@ -36,10 +61,14 @@ public sealed class StationQrPlacer : MonoBehaviour
 
     public PlacementState State { get; private set; }
     public PlacementMode ActivePlacementMode { get; private set; } = PlacementMode.Auto;
-    public bool HasPlaced => hasConfirmedPose && State == PlacementState.Placed;
+    public bool HasPlaced => hasConfirmedPose && (State == PlacementState.Placed || IsPlacingPanels);
     public string Status { get; private set; }
+    public bool IsPlacingPanels => panelQueue.Count > 0;
+    public bool IsPlacementInProgress => IsManualPlacement || State == PlacementState.ScanningQr || State == PlacementState.DetectingMode;
+    public event Action<bool> PanelPlacementFinished;
 
-    private const string ManualReadyMessage = "Ręczne umieszczanie stacji.";
+    private const string ManualReadyMessage = "Wskaż miejsce lewym kontrolerem. Zwolnij spust, potem naciśnij i zwolnij, aby ustawić panel.";
+    private const string PlacementControls = "X (lewy): ustaw panel. Y (lewy): skanuj QR.\nLewy drążek: góra/dół — odległość, lewo/prawo — obrót.\nLewy spust: naciśnij i zwolnij, aby zatwierdzić.\nB (prawy): anuluj.\nPo ustawieniu: otwórz Wybierz panele, zaznacz do 4 i naciśnij Akceptuj.";
     private readonly List<MRUKTrackable> trackables = new List<MRUKTrackable>();
     private MRUKTrackable selected;
     private Vector3 referenceLocalPosition;
@@ -61,6 +90,18 @@ public sealed class StationQrPlacer : MonoBehaviour
     private float userYaw;
     private float facingYaw;
     private string manualMessage = ManualReadyMessage;
+    private readonly List<PanelTarget> panelQueue = new List<PanelTarget>();
+    private readonly List<RayInteractable> suspendedInteractions = new List<RayInteractable>();
+    private int panelIndex;
+    private Transform panelPreview;
+    private Transform panelPreviewVisual;
+    private PlacementMode modeBeforePanels;
+
+    private PanelTarget CurrentPanel => IsPlacingPanels ? panelQueue[panelIndex] : null;
+    private Transform ManualRoot => IsPlacingPanels ? CurrentPanel.Root : stationRoot;
+    private Transform ManualReference => IsPlacingPanels ? CurrentPanel.Reference : reference;
+    private Transform ManualPreview => IsPlacingPanels ? panelPreview : placementPreview;
+    private float ManualYawOffset => IsPlacingPanels ? CurrentPanel.FacingYawOffset : manualFacingYawOffset;
 
     private bool IsManualPlacement => State == PlacementState.Placing || State == PlacementState.AwaitingTriggerRelease;
 
@@ -117,7 +158,128 @@ public sealed class StationQrPlacer : MonoBehaviour
     public void PlaceManually()
     {
         if (!Application.isPlaying || !isActiveAndEnabled) return;
-        RestartPlacementForMode(PlacementMode.Manual);
+        if (IsPlacingPanels) BeginCurrentPanel();
+        else RestartPlacementForMode(PlacementMode.Manual);
+    }
+
+    public bool BeginPanelPlacement(IReadOnlyList<PanelTarget> targets)
+    {
+        if (!Application.isPlaying || !isActiveAndEnabled) return false;
+        return BeginPanelPlacementCore(targets);
+    }
+
+    private bool BeginPanelPlacementCore(IReadOnlyList<PanelTarget> targets)
+    {
+        if (!HasPlaced || IsPlacementInProgress || targets == null || targets.Count == 0 || targets.Count > 4)
+        {
+            Report("Najpierw ustaw panel główny i zakończ bieżące umieszczanie.", true);
+            return false;
+        }
+        if (!ValidateConfigurationForMode(PlacementMode.Manual, out string error))
+        {
+            Report(error, true);
+            return false;
+        }
+        var roots = new HashSet<Transform>();
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (PanelTarget target in targets)
+        {
+            if (target == null || string.IsNullOrWhiteSpace(target.Id) || !ids.Add(target.Id) ||
+                target.Root == null || !roots.Add(target.Root) || target.Root == stationRoot ||
+                target.Root == placementPreview || target.Root == panelPreview || target.Root.parent != null ||
+                !target.Root.gameObject.scene.IsValid() || transform.IsChildOf(target.Root) ||
+                target.Reference == null || target.Reference == target.Root || !target.Reference.IsChildOf(target.Root) ||
+                controllerOrigin.IsChildOf(target.Root) || head.IsChildOf(target.Root) ||
+                !IsFinite(target.Root.lossyScale) || (target.Root.lossyScale - Vector3.one).sqrMagnitude > 0.000001f ||
+                !IsFinite(target.Root.InverseTransformPoint(target.Reference.position)) ||
+                !IsFinite(target.FacingYawOffset) || !IsFinite(target.Size.x) || !IsFinite(target.Size.y) ||
+                target.Size.x <= 0f || target.Size.y <= 0f)
+            {
+                Report("Każdy panel wymaga własnego korzenia sceny, odniesienia i poprawnych wymiarów.", true);
+                return false;
+            }
+        }
+        EnsurePanelPreview();
+        if (panelPreviewVisual == null) return false;
+        modeBeforePanels = ActivePlacementMode;
+        panelQueue.AddRange(targets);
+        panelIndex = 0;
+        foreach (RayInteractable interactable in stationRoot.GetComponentsInChildren<RayInteractable>(true))
+        {
+            if (!interactable.enabled) continue;
+            suspendedInteractions.Add(interactable);
+            interactable.enabled = false;
+        }
+        BeginCurrentPanel();
+        return true;
+    }
+
+    private void EnsurePanelPreview()
+    {
+        if (panelPreview != null) return;
+        if (placementPreview == null)
+        {
+            Report("Assign StationPlacementPreviewOne as the placement preview.", true);
+            return;
+        }
+
+        GameObject previewInstance = Instantiate(placementPreview.gameObject);
+        previewInstance.name = "ChartPanelPlacementPreview";
+        panelPreview = previewInstance.transform;
+        panelPreview.SetParent(null, false);
+        panelPreview.gameObject.SetActive(false);
+        panelPreviewVisual = panelPreview.Find("LeftPanelPreview");
+        if (panelPreviewVisual == null)
+            panelPreviewVisual = panelPreview.GetComponentInChildren<Renderer>(true)?.transform;
+        if (panelPreviewVisual == null)
+        {
+            Destroy(panelPreview.gameObject);
+            panelPreview = null;
+            Report("StationPlacementPreviewOne needs a visible panel preview child.", true);
+        }
+    }
+
+    private void BeginCurrentPanel()
+    {
+        PanelTarget target = CurrentPanel;
+        if (target.Root == null || target.Reference == null)
+        {
+            FinishPanelPlacement(true);
+            return;
+        }
+        referenceLocalPosition = target.Root.InverseTransformPoint(target.Reference.position);
+        panelPreviewVisual.localPosition = referenceLocalPosition;
+        panelPreviewVisual.localRotation = Quaternion.Inverse(target.Root.rotation) * target.Reference.rotation;
+        ActivePlacementMode = PlacementMode.Manual;
+        BeginManualPlacement();
+    }
+
+    private void FinishPanelPlacement(bool cancelled)
+    {
+        if (!IsPlacingPanels) return;
+        if (panelPreview != null) panelPreview.gameObject.SetActive(false);
+        if (cancelled)
+        {
+            for (int i = panelIndex; i < panelQueue.Count; i++)
+            {
+                PanelTarget target = panelQueue[i];
+                if (target.Root == null) continue;
+                if (target.IsPlaced)
+                    target.Root.SetPositionAndRotation(target.ConfirmedPose.position, target.ConfirmedPose.rotation);
+                target.Root.gameObject.SetActive(target.IsPlaced);
+            }
+        }
+        panelQueue.Clear();
+        panelIndex = 0;
+        triggerArmed = false;
+        hasCandidate = false;
+        State = hasConfirmedPose ? PlacementState.Placed : PlacementState.Idle;
+        ActivePlacementMode = modeBeforePanels;
+        foreach (RayInteractable interactable in suspendedInteractions)
+            if (interactable != null) interactable.enabled = true;
+        suspendedInteractions.Clear();
+        Report(cancelled ? "Anulowano umieszczanie pozostałych paneli." : "Ustawiono wybrane panele.");
+        PanelPlacementFinished?.Invoke(cancelled);
     }
 
     public void PlaceFromQr()
@@ -282,17 +444,19 @@ public sealed class StationQrPlacer : MonoBehaviour
 
     private void BeginManualPlacement()
     {
-        stationWasActive = stationRoot.gameObject.activeSelf;
+        if (!IsPlacingPanels) stationWasActive = stationRoot.gameObject.activeSelf;
         distance = initialDistance;
         userYaw = 0f;
-        facingYaw = stationRoot.eulerAngles.y - manualFacingYawOffset;
+        facingYaw = ManualRoot.eulerAngles.y - ManualYawOffset;
         triggerArmed = false;
         hasCandidate = false;
-        manualMessage = ManualReadyMessage;
+        manualMessage = IsPlacingPanels
+            ? $"Ustaw panel {panelIndex + 1}/{panelQueue.Count}: {CurrentPanel.DisplayName}. B: zakończ."
+            : ManualReadyMessage;
         State = PlacementState.Placing;
-        stationRoot.gameObject.SetActive(false);
-        placementPreview.gameObject.SetActive(false);
-        Report(ManualReadyMessage);
+        ManualRoot.gameObject.SetActive(false);
+        ManualPreview.gameObject.SetActive(false);
+        Report(manualMessage);
     }
 
     private void Update()
@@ -304,7 +468,7 @@ public sealed class StationQrPlacer : MonoBehaviour
         if (State == PlacementState.DetectingMode) UpdateAutomaticPlacement();
         else if (IsManualPlacement)
         {
-            if (stationRoot == null || reference == null || controllerOrigin == null || head == null || placementPreview == null)
+            if (ManualRoot == null || ManualReference == null || controllerOrigin == null || head == null || ManualPreview == null)
             {
                 StopPlacement();
                 Report("Brak obiektu umieszczania. Sprawdź przypisania i naciśnij X.", true);
@@ -324,7 +488,8 @@ public sealed class StationQrPlacer : MonoBehaviour
         if (paused || !focused) return false;
         if (manualDown)
         {
-            RestartPlacementForMode(PlacementMode.Manual);
+            if (IsPlacingPanels) BeginCurrentPanel();
+            else RestartPlacementForMode(PlacementMode.Manual);
             return true;
         }
         if (qrDown)
@@ -355,7 +520,9 @@ public sealed class StationQrPlacer : MonoBehaviour
         if (!tracked || !IsFinite(controllerOrigin.position) || !IsFinite(controllerOrigin.forward) || !IsFinite(head.position))
         {
             InterruptManualPlacement();
-            Report("Brak śledzenia lewego kontrolera. Sprawdź kontroler i zwolnij spust.");
+            Report(paused || !focused
+                ? "Umieszczanie wstrzymane. Wróć do aplikacji w zestawie i zwolnij lewy spust."
+                : "Brak śledzenia lewego kontrolera. Sprawdź kontroler i zwolnij spust.");
             return;
         }
         if (State == PlacementState.AwaitingTriggerRelease)
@@ -370,7 +537,7 @@ public sealed class StationQrPlacer : MonoBehaviour
         Vector3 facing = head.position - target;
         facing.y = 0f;
         if (facing.sqrMagnitude > 0.000001f) facingYaw = Mathf.Atan2(facing.x, facing.z) * Mathf.Rad2Deg;
-        Quaternion rotation = Quaternion.Euler(0f, facingYaw + manualFacingYawOffset + userYaw, 0f);
+        Quaternion rotation = Quaternion.Euler(0f, facingYaw + ManualYawOffset + userYaw, 0f);
         candidatePose = new Pose(target - rotation * referenceLocalPosition, rotation);
         hasCandidate = IsFinite(candidatePose.position) && IsFinite(rotation.eulerAngles);
         if (!hasCandidate)
@@ -379,8 +546,8 @@ public sealed class StationQrPlacer : MonoBehaviour
             Report("Nieprawidłowa pozycja. Sprawdź śledzenie kontrolera.");
             return;
         }
-        placementPreview.SetPositionAndRotation(candidatePose.position, candidatePose.rotation);
-        placementPreview.gameObject.SetActive(true);
+        ManualPreview.SetPositionAndRotation(candidatePose.position, candidatePose.rotation);
+        ManualPreview.gameObject.SetActive(true);
         if (!triggerHeld) triggerArmed = true;
         if (triggerArmed && triggerDown && triggerHeld) LockCandidate();
         else Report(manualMessage);
@@ -408,6 +575,11 @@ public sealed class StationQrPlacer : MonoBehaviour
 
     public void CancelPlacement()
     {
+        if (IsPlacingPanels)
+        {
+            FinishPanelPlacement(true);
+            return;
+        }
         if (!IsManualPlacement && State != PlacementState.ScanningQr) return;
         if (!hasConfirmedPose)
         {
@@ -430,14 +602,37 @@ public sealed class StationQrPlacer : MonoBehaviour
 
     private void CompletePlacement(Pose pose, string message)
     {
+        if (IsPlacingPanels)
+        {
+            PanelTarget target = CurrentPanel;
+            if (target.Root == null) { FinishPanelPlacement(true); return; }
+            target.ConfirmedPose = pose;
+            target.IsPlaced = true;
+            target.Root.SetPositionAndRotation(pose.position, pose.rotation);
+            target.Root.gameObject.SetActive(true);
+            panelPreview.gameObject.SetActive(false);
+            panelIndex++;
+            if (panelIndex < panelQueue.Count) BeginCurrentPanel();
+            else FinishPanelPlacement(false);
+            return;
+        }
         confirmedPose = pose;
         hasConfirmedPose = true;
         stationRoot.SetPositionAndRotation(pose.position, pose.rotation);
         if (hideReferenceAfterPlacement) reference.gameObject.SetActive(false);
-        if (placementPreview != null) placementPreview.gameObject.SetActive(false);
         State = PlacementState.Placed;
         stationRoot.gameObject.SetActive(true);
         StopScanning();
+        foreach (var panel in stationRoot.GetComponentsInChildren<StationPanelNavigator>(true))
+        {
+            panel.gameObject.SetActive(true);
+            if (!panel.TryShowCurrentPage(out string error))
+            {
+                Report("Nie można wyświetlić panelu: " + error, true);
+                return;
+            }
+        }
+        if (placementPreview != null) placementPreview.gameObject.SetActive(false);
         Report(message);
     }
 
@@ -524,6 +719,11 @@ public sealed class StationQrPlacer : MonoBehaviour
 
     private void StopPlacement()
     {
+        if (IsPlacingPanels)
+        {
+            FinishPanelPlacement(true);
+            return;
+        }
         bool wasPlacing = IsManualPlacement || State == PlacementState.ScanningQr || State == PlacementState.DetectingMode;
         StopScanning();
         if (wasPlacing && placementPreview != null && placementPreview != stationRoot && !transform.IsChildOf(placementPreview))
@@ -606,5 +806,12 @@ public sealed class StationQrPlacer : MonoBehaviour
             focusSubscribed = false;
         }
         StopPlacement();
+    }
+
+    private void OnDestroy()
+    {
+        if (panelPreview == null) return;
+        if (Application.isPlaying) Destroy(panelPreview.gameObject);
+        else DestroyImmediate(panelPreview.gameObject);
     }
 }

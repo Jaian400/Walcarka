@@ -54,9 +54,38 @@ public sealed class StationPanelNavigator : MonoBehaviour
     private GameObject runtimeRoot;
     private int currentIndex = -1;
     private bool initialized;
+    private StationQrPlacer placementController;
+    private StationDataBuffer dataBuffer;
 
     public int PageCount => instances.Count;
     public string CurrentPageId => currentIndex >= 0 ? pages[currentIndex].pageId : string.Empty;
+    public Transform ContentRoot => contentRoot;
+    public Vector2 ContentSize => contentSize;
+    public string InitializationError { get; private set; }
+
+    public bool TryShowCurrentPage(out string error)
+    {
+        if (!initialized) BuildPages();
+        error = InitializationError;
+        if (!initialized || runtimeRoot == null || currentIndex < 0 || currentIndex >= instances.Count)
+        {
+            if (string.IsNullOrEmpty(error)) error = "Panel has no initialized page.";
+            return false;
+        }
+        RestorePageVisibility();
+        return true;
+    }
+
+    public void ConfigureSinglePage(string pageId, string displayName, GameObject prefab, StationDataBuffer buffer)
+    {
+        if (initialized || runtimeRoot != null)
+            throw new InvalidOperationException("Configure an inactive panel before its pages are built.");
+        if (string.IsNullOrWhiteSpace(pageId) || prefab == null || prefab.scene.IsValid())
+            throw new ArgumentException("Assign a page ID and a prefab asset.");
+        pages = new[] { new ChartPage(pageId, displayName) { prefab = prefab } };
+        initialPageId = pageId;
+        dataBuffer = buffer;
+    }
 
     private void Awake()
     {
@@ -65,7 +94,7 @@ public sealed class StationPanelNavigator : MonoBehaviour
 
     private void OnEnable()
     {
-        if (runtimeRoot != null && initialized) runtimeRoot.SetActive(true);
+        if (runtimeRoot != null && initialized) RestorePageVisibility();
     }
 
     private void OnDisable()
@@ -75,6 +104,9 @@ public sealed class StationPanelNavigator : MonoBehaviour
 
     private void BuildPages()
     {
+        InitializationError = null;
+        var placers = FindObjectsByType<StationQrPlacer>(FindObjectsSortMode.None);
+        if (placers.Length == 1) placementController = placers[0];
         if (!ValidateConfiguration(out string error))
         {
             ShowUnavailable(error);
@@ -106,6 +138,16 @@ public sealed class StationPanelNavigator : MonoBehaviour
                 for (int chartIndex = 0; chartIndex < charts.Length; chartIndex++)
                     charts[chartIndex].chartName = $"StationPanel_{instanceId}_{i}_{chartIndex}";
 
+                if (dataBuffer != null)
+                {
+                    foreach (var manager in instance.GetComponentsInChildren<ChartManagerMR>(true))
+                        manager.BindDataBuffer(dataBuffer);
+                    foreach (var overview in instance.GetComponentsInChildren<StationOverviewPanelMR>(true))
+                        overview.BindDataBuffer(dataBuffer);
+                }
+                foreach (var picker in instance.GetComponentsInChildren<PanelPickPanelsController>(true))
+                    picker.Initialize(placementController, dataBuffer);
+
                 if (fitToContentSize) FitPage(instance);
                 instances.Add(instance);
             }
@@ -116,7 +158,7 @@ public sealed class StationPanelNavigator : MonoBehaviour
             Destroy(runtimeRoot);
             runtimeRoot = null;
             instances.Clear();
-            ShowUnavailable("Could not create chart pages");
+            ShowUnavailable("Could not create chart pages: " + exception.Message);
             Debug.LogException(exception, this);
             return;
         }
@@ -132,6 +174,15 @@ public sealed class StationPanelNavigator : MonoBehaviour
         SetNavigationVisible(instances.Count > 1);
         ShowPage(initialIndex);
         runtimeRoot.SetActive(isActiveAndEnabled);
+    }
+
+    private void RestorePageVisibility()
+    {
+        runtimeRoot.SetActive(true);
+        instances[currentIndex].SetActive(true);
+        Canvas.ForceUpdateCanvases();
+        foreach (var overlay in GetComponentsInChildren<OVROverlayCanvas>())
+            overlay.SetFrameDirty();
     }
 
     private bool ValidateConfiguration(out string error)
@@ -213,7 +264,8 @@ public sealed class StationPanelNavigator : MonoBehaviour
 
     private bool CanNavigate()
     {
-        return Application.isPlaying && isActiveAndEnabled && initialized && instances.Count > 0;
+        return Application.isPlaying && isActiveAndEnabled && initialized && instances.Count > 0 &&
+               (placementController == null || !placementController.IsPlacementInProgress);
     }
 
     private void ShowPage(int index)
@@ -222,13 +274,11 @@ public sealed class StationPanelNavigator : MonoBehaviour
         if (currentIndex >= 0) instances[currentIndex].SetActive(false);
         currentIndex = index;
         instances[currentIndex].SetActive(true);
+        if (runtimeRoot.activeInHierarchy) RestorePageVisibility();
 
         ChartPage page = pages[currentIndex];
         string title = string.IsNullOrWhiteSpace(page.displayName) ? page.prefab.name : page.displayName;
-        if (pageLabel != null) 
-        {
-            pageLabel.text = $"Panel {currentIndex + 1}/{instances.Count}";
-        }
+        if (pageLabel != null) pageLabel.text = $"Panel {currentIndex + 1}/{pages.Length}";
         onPageChanged?.Invoke(page.pageId);
     }
 
@@ -240,7 +290,7 @@ public sealed class StationPanelNavigator : MonoBehaviour
 
     private void ShowUnavailable(string message)
     {
-        if (pageLabel != null) pageLabel.text = message;
+        InitializationError = message;
         SetNavigationVisible(false);
         Debug.LogWarning($"[{nameof(StationPanelNavigator)}] {message}", this);
     }

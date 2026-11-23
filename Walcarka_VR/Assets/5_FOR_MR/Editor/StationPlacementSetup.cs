@@ -5,12 +5,14 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 
 public static class StationPlacementSetup
 {
     private const string ScenePath = "Assets/Scenes/MRScene.unity";
     private const string Folder = "Assets/5_FOR_MR/Prefabs/Placement";
     private const string PreviewPath = Folder + "/StationPlacementPreview.prefab";
+    private const string SinglePreviewPath = Folder + "/StationPlacementPreviewOne.prefab";
 
     public static void SetupAndValidate()
     {
@@ -22,24 +24,37 @@ public static class StationPlacementSetup
     public static void Setup()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Exit Play Mode first.");
-        var scene = EditorSceneManager.OpenScene(ScenePath);
+        var scene = SceneManager.GetActiveScene();
+        if (scene.path != ScenePath) scene = EditorSceneManager.OpenScene(ScenePath);
         var placer = UnityEngine.Object.FindFirstObjectByType<StationQrPlacer>();
         if (placer == null) throw new InvalidOperationException("Missing StationQrPlacer.");
         var settings = new SerializedObject(placer);
         var station = (Transform)settings.FindProperty("stationRoot").objectReferenceValue;
         var reference = (Transform)settings.FindProperty("reference").objectReferenceValue;
+        if (station == null || reference == null || !reference.IsChildOf(station))
+            throw new InvalidOperationException("Assign the station and its placement reference first.");
         var head = FindTransform("CenterEyeAnchor");
         var controller = FindTransform("LeftControllerAnchor");
         if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/5_FOR_MR/Prefabs", "Placement");
-        var previewMaterial = GetMaterial("PlacementPreview", new Color(0.05f, 0.85f, 1f, 0.28f), true);
-        var previewAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PreviewPath);
-        if (previewAsset == null)
+        var stationPanels = station.GetComponentsInChildren<StationPanelNavigator>(true);
+        var preview = (Transform)settings.FindProperty("placementPreview").objectReferenceValue;
+        string previewPath = stationPanels.Length == 1 && AssetDatabase.LoadAssetAtPath<GameObject>(SinglePreviewPath) != null
+            ? SinglePreviewPath : PreviewPath;
+        var previewAsset = AssetDatabase.LoadAssetAtPath<GameObject>(previewPath);
+        if (preview == null)
         {
+            var existing = scene.GetRootGameObjects().FirstOrDefault(go =>
+                PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(go) == previewPath);
+            if (existing != null) preview = existing.transform;
+        }
+        if (preview == null && previewAsset == null)
+        {
+            var previewMaterial = GetMaterial("PlacementPreview", new Color(0.05f, 0.85f, 1f, 0.28f), true);
             var authored = new GameObject("StationPlacementPreview");
             var marker = Cube("CenterMarker", authored.transform, previewMaterial,
                 station.InverseTransformPoint(reference.position), Vector3.one * 0.08f);
             marker.transform.localRotation = Quaternion.identity;
-            foreach (var panel in station.GetComponentsInChildren<StationPanelNavigator>(true))
+            foreach (var panel in stationPanels)
             {
                 var panelSettings = new SerializedObject(panel);
                 var content = (Transform)panelSettings.FindProperty("contentRoot").objectReferenceValue;
@@ -49,27 +64,33 @@ public static class StationPlacementSetup
                 placeholder.transform.localRotation = Quaternion.Inverse(station.rotation) * panel.transform.rotation;
             }
             authored.SetActive(false);
-            previewAsset = PrefabUtility.SaveAsPrefabAsset(authored, PreviewPath);
+            previewAsset = PrefabUtility.SaveAsPrefabAsset(authored, previewPath);
             UnityEngine.Object.DestroyImmediate(authored);
         }
-        var preview = scene.GetRootGameObjects().FirstOrDefault(go => go.name == "StationPlacementPreview");
-        if (preview == null) preview = (GameObject)PrefabUtility.InstantiatePrefab(previewAsset, scene);
-        preview.transform.SetPositionAndRotation(station.position, station.rotation);
-        preview.SetActive(false);
+        if (preview == null) preview = ((GameObject)PrefabUtility.InstantiatePrefab(previewAsset, scene)).transform;
+        if (preview.parent != null || preview == station || placer.transform.IsChildOf(preview))
+            throw new InvalidOperationException("The preview must be an independent scene-root object.");
+        preview.SetPositionAndRotation(station.position, station.rotation);
+        preview.gameObject.SetActive(false);
 
         var controls = head.Find("PlacementControls");
         if (controls != null) UnityEngine.Object.DestroyImmediate(controls.gameObject);
         settings.FindProperty("placementMode").enumValueIndex = (int)StationQrPlacer.PlacementMode.Auto;
         settings.FindProperty("controllerOrigin").objectReferenceValue = controller;
         settings.FindProperty("head").objectReferenceValue = head;
-        settings.FindProperty("placementPreview").objectReferenceValue = preview.transform;
-        settings.FindProperty("manualFacingYawOffset").floatValue = -90f;
+        settings.FindProperty("placementPreview").objectReferenceValue = preview;
+        settings.FindProperty("manualFacingYawOffset").floatValue = stationPanels.Length == 1
+            ? 180f - (Quaternion.Inverse(station.rotation) * stationPanels[0].transform.rotation).eulerAngles.y
+            : -90f;
         settings.ApplyModifiedPropertiesWithoutUndo();
         var mruk = UnityEngine.Object.FindFirstObjectByType<MRUK>();
-        var configuration = mruk.SceneSettings.TrackerConfiguration;
-        configuration.QRCodeTrackingEnabled = false;
-        mruk.SceneSettings.TrackerConfiguration = configuration;
-        EditorUtility.SetDirty(mruk);
+        if (mruk != null)
+        {
+            var configuration = mruk.SceneSettings.TrackerConfiguration;
+            configuration.QRCodeTrackingEnabled = false;
+            mruk.SceneSettings.TrackerConfiguration = configuration;
+            EditorUtility.SetDirty(mruk);
+        }
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
         AssetDatabase.SaveAssets();

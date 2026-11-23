@@ -44,9 +44,7 @@ public static class StationPlacementChecks
         Require(Get<Vector3>(placer, "rotationOffsetEuler") == new Vector3(0f, -88f, 0f), "QR calibration preserved");
         var preview = Get<Transform>(placer, "placementPreview");
         Require(!preview.gameObject.activeSelf && preview.parent == null, "Independent preview initially hidden");
-        Require(preview.childCount == 3 && preview.GetComponentsInChildren<Collider>(true).Length == 0 &&
-                preview.GetComponentsInChildren<MonoBehaviour>(true).Length == 0, "Preview contains only three visuals");
-        Require(preview.Find("CenterMarker").localPosition == Get<Transform>(placer, "stationRoot").InverseTransformPoint(Get<Transform>(placer, "reference").position), "Preview marker matches reference pivot");
+        ValidatePreview(preview, Get<Transform>(placer, "stationRoot"), Get<Transform>(placer, "reference"));
         var controls = Get<Transform>(placer, "head").Find("PlacementControls");
         Require(controls == null, "No head-mounted placement controls");
         var wrappers = UnityEngine.Object.FindObjectsByType<InteractableUnityEventWrapper>(FindObjectsInactive.Include, FindObjectsSortMode.None);
@@ -57,6 +55,30 @@ public static class StationPlacementChecks
         {
             var service = GameObject.Find(name);
             Require(service != null && !service.transform.IsChildOf(Get<Transform>(placer, "stationRoot")), name + " remains active outside station");
+        }
+    }
+
+    internal static void ValidatePreview(Transform preview, Transform station, Transform reference)
+    {
+        var panels = station.GetComponentsInChildren<StationPanelNavigator>(true);
+        Transform marker = preview.Find("CenterMarker");
+        var visuals = preview.GetComponentsInChildren<Renderer>(true)
+            .Where(renderer => marker == null || !renderer.transform.IsChildOf(marker)).ToArray();
+        Require(visuals.Length == panels.Length && preview.GetComponentsInChildren<Collider>(true).Length == 0 &&
+                preview.GetComponentsInChildren<MonoBehaviour>(true).Length == 0,
+            "Preview contains one visual per panel without colliders or behaviour scripts");
+        if (marker != null)
+            Require((marker.localPosition - station.InverseTransformPoint(reference.position)).sqrMagnitude < 0.000001f,
+                "Optional preview marker matches reference pivot");
+        foreach (var panel in panels)
+        {
+            Require(panel.ContentRoot != null, "Panel has a content reference");
+            Vector3 position = station.InverseTransformPoint(panel.ContentRoot.position);
+            Quaternion rotation = Quaternion.Inverse(station.rotation) * panel.ContentRoot.rotation;
+            Require(visuals.Any(visual =>
+                (preview.InverseTransformPoint(visual.transform.position) - position).sqrMagnitude < 0.000001f &&
+                Quaternion.Angle(Quaternion.Inverse(preview.rotation) * visual.transform.rotation, rotation) < 0.1f),
+                "Preview visual matches the panel pivot and orientation");
         }
     }
 
