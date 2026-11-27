@@ -4815,6 +4815,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8af23562aad2ea643bef30a5ec659c3b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MainThreadDispatcher
+  maxActionsPerFrame: 32
+  maxMillisecondsPerFrame: 2
 --- !u!4 &804597295
 Transform:
   m_ObjectHideFlags: 0
