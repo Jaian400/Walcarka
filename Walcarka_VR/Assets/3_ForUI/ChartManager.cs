@@ -33,7 +33,7 @@ public class ChartManager : MonoBehaviour
             {
                 File.WriteAllText(logFilePath, "Timestamp;Metric;FrameCount;PointsAdded;ChartTime_ms;FrameTime_ms;ChartImpact_Percent;FPS;AllocatedMemory_B\n");
             }
-            Debug.Log($"<color=cyan>[PROFILER]</color> Zapis logów wykresu ustawiony w: {logFilePath}");
+            Debug.Log($"<color=cyan>[PROFILER]</color> Zapis logï¿½w wykresu ustawiony w: {logFilePath}");
         }
     }
 
@@ -72,8 +72,8 @@ public class ChartManager : MonoBehaviour
     {
         switch (selectedMetric)
         {
-            case MetricType.Velocity: return "Prêdkoœæ [m/min]";
-            case MetricType.Current: return "Pr¹d [A]";
+            case MetricType.Velocity: return "Prï¿½dkoï¿½ï¿½ [m/min]";
+            case MetricType.Current: return "Prï¿½d [A]";
             case MetricType.Torque: return "Moment [kNm]";
             default: return "";
         }
@@ -146,14 +146,14 @@ public class ChartManager : MonoBehaviour
             }
             catch (System.Exception e)
             {
-                Debug.LogError($"B³¹d zapisu profiler do pliku: {e.Message}");
+                Debug.LogError($"Bï¿½ï¿½d zapisu profiler do pliku: {e.Message}");
             }
 
             Debug.Log($"<color=lime>[PROFILER WYKRESU]</color> Klatka Unity: <b>#{Time.frameCount}</b>\n" +
                       $"- Dodane punkty w tej klatce: <b>{pointsAddedThisFrame}</b>\n" +
-                      $"- Czas CPU zu¿yty przez wykres: <b>{totalTimeThisFrameMs:F3} ms</b> (Zu¿ywa: <color=yellow><b>{chartImpactPercent:F1}%</b></color> czasu klatki)\n" +
-                      $"- Ca³kowity czas klatki: <b>{frameTimeMs:F1} ms</b> (P³ynnoœæ gry: <b>{currentFPS:F1} FPS</b>)\n" +
-                      $"- Zaalokowana pamiêæ sterty (RAM): <b>{totalMemoryAllocatedThisFrame:F2} KB</b>");
+                      $"- Czas CPU zuï¿½yty przez wykres: <b>{totalTimeThisFrameMs:F3} ms</b> (Zuï¿½ywa: <color=yellow><b>{chartImpactPercent:F1}%</b></color> czasu klatki)\n" +
+                      $"- Caï¿½kowity czas klatki: <b>{frameTimeMs:F1} ms</b> (Pï¿½ynnoï¿½ï¿½ gry: <b>{currentFPS:F1} FPS</b>)\n" +
+                      $"- Zaalokowana pamiï¿½ï¿½ sterty (RAM): <b>{totalMemoryAllocatedThisFrame:F2} KB</b>");
 
             pointsAddedThisFrame = 0;
             totalTimeThisFrameMs = 0;
