@@ -33,12 +33,12 @@ public static class StationPlacementChecks
 
     private static void ValidateScene()
     {
-        var placers = UnityEngine.Object.FindObjectsByType<StationQrPlacer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var placers = UnityEngine.Object.FindObjectsByType<StationPlacer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         Require(placers.Length == 1, "Exactly one placement owner");
         var placer = placers[0];
         Require(placer.isActiveAndEnabled, "Placement owner is active before startup");
         Require(Valid(placer), "Scene references and settings valid");
-        Require(Get<StationQrPlacer.PlacementMode>(placer, "placementMode") == StationQrPlacer.PlacementMode.Auto, "Scene selects Auto");
+        Require(Get<StationPlacer.PlacementMode>(placer, "placementMode") == StationPlacer.PlacementMode.Auto, "Scene selects Auto");
         Require(Get<Transform>(placer, "controllerOrigin").name == "LeftControllerAnchor", "Left controller assigned");
         Require(Get<Transform>(placer, "head").name == "CenterEyeAnchor", "Head assigned");
         Require(Get<Vector3>(placer, "rotationOffsetEuler") == new Vector3(0f, -88f, 0f), "QR calibration preserved");
@@ -84,23 +84,23 @@ public static class StationPlacementChecks
 
     private static void CheckAutomaticSelection()
     {
-        Require((int)StationQrPlacer.PlacementMode.QR == 0 && (int)StationQrPlacer.PlacementMode.Manual == 1, "Existing serialized modes preserved");
-        var selector = typeof(StationQrPlacer).GetMethod("SelectAutomaticMode", BindingFlags.Static | BindingFlags.NonPublic);
-        StationQrPlacer.PlacementMode Select(bool editor, bool ready, OVRPlugin.SystemHeadset headset, bool supported)
-            => (StationQrPlacer.PlacementMode)selector.Invoke(null, new object[] { editor, ready, headset, supported });
-        Require(Select(false, true, OVRPlugin.SystemHeadset.Meta_Quest_3, true) == StationQrPlacer.PlacementMode.QR, "Quest 3 automatically selects QR");
-        Require(Select(false, true, OVRPlugin.SystemHeadset.Meta_Quest_3S, true) == StationQrPlacer.PlacementMode.QR, "Quest 3S automatically selects QR");
-        Require(Select(false, true, OVRPlugin.SystemHeadset.Oculus_Quest_2, true) == StationQrPlacer.PlacementMode.Manual, "Quest 2 selects the Manual path, which waits for X");
-        Require(Select(true, false, OVRPlugin.SystemHeadset.None, false) == StationQrPlacer.PlacementMode.Manual, "Editor selects the Manual path, which waits for X");
-        Require(Select(false, false, OVRPlugin.SystemHeadset.Meta_Quest_3, true) == StationQrPlacer.PlacementMode.Auto, "Wait for XR initialization");
-        Require(Select(false, true, OVRPlugin.SystemHeadset.None, false) == StationQrPlacer.PlacementMode.Auto, "Wait for headset identification");
-        Require(Select(false, true, OVRPlugin.SystemHeadset.Meta_Quest_3, false) == StationQrPlacer.PlacementMode.Auto, "Quest 3 never falls into Manual during QR startup");
+        Require((int)StationPlacer.PlacementMode.QR == 0 && (int)StationPlacer.PlacementMode.Manual == 1, "Existing serialized modes preserved");
+        var selector = typeof(StationPlacer).GetMethod("SelectAutomaticMode", BindingFlags.Static | BindingFlags.NonPublic);
+        StationPlacer.PlacementMode Select(bool editor, bool ready, OVRPlugin.SystemHeadset headset, bool supported)
+            => (StationPlacer.PlacementMode)selector.Invoke(null, new object[] { editor, ready, headset, supported });
+        Require(Select(false, true, OVRPlugin.SystemHeadset.Meta_Quest_3, true) == StationPlacer.PlacementMode.QR, "Quest 3 automatically selects QR");
+        Require(Select(false, true, OVRPlugin.SystemHeadset.Meta_Quest_3S, true) == StationPlacer.PlacementMode.QR, "Quest 3S automatically selects QR");
+        Require(Select(false, true, OVRPlugin.SystemHeadset.Oculus_Quest_2, true) == StationPlacer.PlacementMode.Manual, "Quest 2 selects the Manual path, which waits for X");
+        Require(Select(true, false, OVRPlugin.SystemHeadset.None, false) == StationPlacer.PlacementMode.Manual, "Editor selects the Manual path, which waits for X");
+        Require(Select(false, false, OVRPlugin.SystemHeadset.Meta_Quest_3, true) == StationPlacer.PlacementMode.Auto, "Wait for XR initialization");
+        Require(Select(false, true, OVRPlugin.SystemHeadset.None, false) == StationPlacer.PlacementMode.Auto, "Wait for headset identification");
+        Require(Select(false, true, OVRPlugin.SystemHeadset.Meta_Quest_3, false) == StationPlacer.PlacementMode.Auto, "Quest 3 never falls into Manual during QR startup");
     }
 
     private static void CheckBehaviour()
     {
         var owner = new GameObject("TestPlacementOwner");
-        var placer = owner.AddComponent<StationQrPlacer>();
+        var placer = owner.AddComponent<StationPlacer>();
         var station = new GameObject("TestStation").transform;
         var reference = new GameObject("TestReference").transform;
         reference.SetParent(station, false);
@@ -117,37 +117,37 @@ public static class StationPlacementChecks
         Set(placer, "controllerOrigin", controller);
         Set(placer, "head", head);
         Set(placer, "placementPreview", preview);
-        Set(placer, "placementMode", StationQrPlacer.PlacementMode.Manual);
+        Set(placer, "placementMode", StationPlacer.PlacementMode.Manual);
         Invoke(placer, "Start");
-        Require(placer.State == StationQrPlacer.PlacementState.Idle && !preview.gameObject.activeSelf && !station.gameObject.activeSelf,
+        Require(placer.State == StationPlacer.PlacementState.Idle && !preview.gameObject.activeSelf && !station.gameObject.activeSelf,
             "Manual startup waits for X with preview and unplaced station hidden");
         Input(placer, held: true, down: true);
-        Require(placer.State == StationQrPlacer.PlacementState.Idle, "Right trigger cannot start idle Manual placement");
+        Require(placer.State == StationPlacer.PlacementState.Idle, "Right trigger cannot start idle Manual placement");
         placer.enabled = false;
         placer.enabled = true;
-        Require(placer.State == StationQrPlacer.PlacementState.Idle && !preview.gameObject.activeSelf,
+        Require(placer.State == StationPlacer.PlacementState.Idle && !preview.gameObject.activeSelf,
             "Re-enabling Manual does not start placement");
         Set(placer, "started", false);
-        Set(placer, "placementMode", StationQrPlacer.PlacementMode.Auto);
+        Set(placer, "placementMode", StationPlacer.PlacementMode.Auto);
         Begin(placer);
-        Require(placer.State == StationQrPlacer.PlacementState.DetectingMode && !station.gameObject.activeSelf, "Auto waits without showing an unplaced station");
+        Require(placer.State == StationPlacer.PlacementState.DetectingMode && !station.gameObject.activeSelf, "Auto waits without showing an unplaced station");
         Invoke(placer, "WaitForManualPlacement");
-        Require(placer.State == StationQrPlacer.PlacementState.Idle && !preview.gameObject.activeSelf && !station.gameObject.activeSelf,
+        Require(placer.State == StationPlacer.PlacementState.Idle && !preview.gameObject.activeSelf && !station.gameObject.activeSelf,
             "Auto Manual selection waits for X instead of starting preview");
         Invoke(placer, "ProcessPlacementShortcuts", false, false);
-        Require(placer.State == StationQrPlacer.PlacementState.Idle, "Idle placement stays idle without X/Y");
+        Require(placer.State == StationPlacer.PlacementState.Idle, "Idle placement stays idle without X/Y");
         Invoke(placer, "ProcessPlacementShortcuts", true, false);
-        Require(placer.State == StationQrPlacer.PlacementState.Placing && placer.ActivePlacementMode == StationQrPlacer.PlacementMode.Manual, "Auto dispatches to Manual");
+        Require(placer.State == StationPlacer.PlacementState.Placing && placer.ActivePlacementMode == StationPlacer.PlacementMode.Manual, "Auto dispatches to Manual");
         placer.enabled = false;
         Require(!station.gameObject.activeSelf && !preview.gameObject.activeSelf, "Disable restores the hidden waiting state before first confirmation");
         placer.enabled = true;
-        Set(placer, "placementMode", StationQrPlacer.PlacementMode.Manual);
+        Set(placer, "placementMode", StationPlacer.PlacementMode.Manual);
         Set(placer, "rotationOffsetEuler", new Vector3(0f, -88f, 0f));
         Require(Valid(placer), "Manual validates without MRUK");
         Begin(placer);
         Require(!station.gameObject.activeSelf && !preview.gameObject.activeSelf, "No stale preview before first tracked pose");
         Input(placer, held: true, down: true);
-        Require(placer.State == StationQrPlacer.PlacementState.Placing, "Opening trigger cannot confirm");
+        Require(placer.State == StationPlacer.PlacementState.Placing, "Opening trigger cannot confirm");
         Input(placer);
         Vector3 target = controller.position + controller.forward * 1.5f;
         Require(Vector3.Distance(preview.position + preview.rotation * reference.localPosition, target) < 0.00001f, "Offset pivot aligns reference to controller target");
@@ -157,19 +157,19 @@ public static class StationPlacementChecks
         Input(placer);
         Require(Quaternion.Angle(original.rotation, preview.rotation) < 0.001f, "Manual ignores QR rotation calibration");
         placer.CancelPlacement();
-        Require(placer.State == StationQrPlacer.PlacementState.Placing && placer.Status.Contains("Brak poprzedniej"), "Startup cancel stays in placement with explanation");
+        Require(placer.State == StationPlacer.PlacementState.Placing && placer.Status.Contains("Brak poprzedniej"), "Startup cancel stays in placement with explanation");
         Input(placer);
         Input(placer, held: true, down: true);
-        Require(placer.State == StationQrPlacer.PlacementState.AwaitingTriggerRelease && !station.gameObject.activeSelf, "Press locks pose while station hidden");
+        Require(placer.State == StationPlacer.PlacementState.AwaitingTriggerRelease && !station.gameObject.activeSelf, "Press locks pose while station hidden");
         var locked = new Pose(preview.position, preview.rotation);
         controller.position += Vector3.one;
         Input(placer, held: true);
         Require(Vector3.Distance(locked.position, preview.position) < 0.00001f, "Locked candidate cannot move");
         Input(placer, tracked: false);
-        Require(placer.State == StationQrPlacer.PlacementState.Placing && !station.gameObject.activeSelf, "Tracking loss invalidates pending confirmation");
+        Require(placer.State == StationPlacer.PlacementState.Placing && !station.gameObject.activeSelf, "Tracking loss invalidates pending confirmation");
         Require(Vector3.Distance(locked.position, preview.position) < 0.00001f, "Tracking loss freezes preview");
         Input(placer, held: true, down: true);
-        Require(placer.State == StationQrPlacer.PlacementState.Placing, "Recovery requires release before confirmation");
+        Require(placer.State == StationPlacer.PlacementState.Placing, "Recovery requires release before confirmation");
         Input(placer);
         Input(placer, held: true, down: true);
         Input(placer);
@@ -178,7 +178,7 @@ public static class StationPlacementChecks
         Set(placer, "unityFocused", false);
         Invoke(placer, "ApplyInputFocus", true, true);
         Invoke(placer, "ProcessPlacementShortcuts", true, false);
-        Require(placer.State == StationQrPlacer.PlacementState.Placing && Get<bool>(placer, "focused") && !Get<bool>(placer, "unityFocused"),
+        Require(placer.State == StationPlacer.PlacementState.Placing && Get<bool>(placer, "focused") && !Get<bool>(placer, "unityFocused"),
             "Link accepts X with headset input focus while the Game view is unfocused");
         Input(placer);
         Require(preview.gameObject.activeSelf, "Link X shows the preview");
@@ -192,27 +192,27 @@ public static class StationPlacementChecks
         Require(placer.HasPlaced && station.gameObject.activeSelf && Vector3.Distance(station.position, confirmed.position) < 0.00001f,
             "Unavailable QR shortcut preserves confirmed placement");
         Set(placer, "expectedPayload", "Walcarka");
-        Set(placer, "placementMode", StationQrPlacer.PlacementMode.QR);
+        Set(placer, "placementMode", StationPlacer.PlacementMode.QR);
         Invoke(placer, "ProcessPlacementShortcuts", false, false);
         Require(placer.HasPlaced, "No shortcut press leaves confirmed placement unchanged");
         Invoke(placer, "ProcessPlacementShortcuts", true, false);
-        Require(placer.State == StationQrPlacer.PlacementState.Placing && placer.ActivePlacementMode == StationQrPlacer.PlacementMode.Manual &&
-                Get<StationQrPlacer.PlacementMode>(placer, "placementMode") == StationQrPlacer.PlacementMode.QR,
+        Require(placer.State == StationPlacer.PlacementState.Placing && placer.ActivePlacementMode == StationPlacer.PlacementMode.Manual &&
+                Get<StationPlacer.PlacementMode>(placer, "placementMode") == StationPlacer.PlacementMode.QR,
             "X requests Manual independently of configured startup mode");
         Input(placer);
         var previewBeforeQr = new Pose(preview.position, preview.rotation);
         Set(placer, "expectedPayload", string.Empty);
-        Require(!(bool)typeof(StationQrPlacer).GetMethod("TryRestartQrPlacement", Private).Invoke(placer, null) &&
-                placer.State == StationQrPlacer.PlacementState.Placing && preview.gameObject.activeSelf &&
+        Require(!(bool)typeof(StationPlacer).GetMethod("TryRestartQrPlacement", Private).Invoke(placer, null) &&
+                placer.State == StationPlacer.PlacementState.Placing && preview.gameObject.activeSelf &&
                 Vector3.Distance(preview.position, previewBeforeQr.position) < 0.00001f,
             "Unavailable QR request preserves ongoing manual placement");
         Set(placer, "expectedPayload", "Walcarka");
         Invoke(placer, "OnApplicationFocus", false);
-        Require(!(bool)typeof(StationQrPlacer).GetMethod("ProcessPlacementShortcuts", Private).Invoke(placer, new object[] { false, true }),
+        Require(!(bool)typeof(StationPlacer).GetMethod("ProcessPlacementShortcuts", Private).Invoke(placer, new object[] { false, true }),
             "Placement shortcuts ignored without focus");
         Invoke(placer, "OnApplicationFocus", true);
         placer.CancelPlacement();
-        Set(placer, "placementMode", StationQrPlacer.PlacementMode.Manual);
+        Set(placer, "placementMode", StationPlacer.PlacementMode.Manual);
         controller.position += Vector3.one;
         head.position += Vector3.one;
         Input(placer);
@@ -243,14 +243,14 @@ public static class StationPlacementChecks
         Require(Get<float>(placer, "facingYaw") == facingYaw, "Degenerate horizontal facing retains last yaw");
         Input(placer, held: true, down: true);
         Invoke(placer, "OnApplicationPause", true);
-        Require(placer.State == StationQrPlacer.PlacementState.Placing, "Pause discards pending confirmation");
+        Require(placer.State == StationPlacer.PlacementState.Placing, "Pause discards pending confirmation");
         Invoke(placer, "OnApplicationPause", false);
         Input(placer, held: true, down: true);
-        Require(placer.State == StationQrPlacer.PlacementState.Placing, "Resume requires release");
+        Require(placer.State == StationPlacer.PlacementState.Placing, "Resume requires release");
         Input(placer);
         Input(placer, held: true, down: true);
         Invoke(placer, "OnApplicationFocus", false);
-        Require(placer.State == StationQrPlacer.PlacementState.Placing, "Focus loss discards pending confirmation");
+        Require(placer.State == StationPlacer.PlacementState.Placing, "Focus loss discards pending confirmation");
         Invoke(placer, "OnApplicationFocus", true);
         placer.enabled = false;
         Require(placer.HasPlaced && station.gameObject.activeSelf && !preview.gameObject.activeSelf, "Disable restores confirmed station");
@@ -272,11 +272,11 @@ public static class StationPlacementChecks
         Require(placer.HasPlaced && reference.parent == station && station.GetInstanceID() == Get<Transform>(placer, "stationRoot").GetInstanceID(), "Reconfirm reuses station instance and hierarchy");
     }
 
-    private static void Begin(StationQrPlacer placer) => Invoke(placer, "RestartPlacement");
+    private static void Begin(StationPlacer placer) => Invoke(placer, "RestartPlacement");
 
     private static void CheckInputFocus()
     {
-        var selector = typeof(StationQrPlacer).GetMethod("SelectInputFocus", BindingFlags.NonPublic | BindingFlags.Static);
+        var selector = typeof(StationPlacer).GetMethod("SelectInputFocus", BindingFlags.NonPublic | BindingFlags.Static);
         bool Focus(bool window, bool available, bool xr) => (bool)selector.Invoke(null, new object[] { window, available, xr });
         Require(Focus(false, true, true), "Link headset focus overrides an unfocused Editor Game view");
         Require(!Focus(true, true, false), "Headset system overlay blocks input even when the Game view is focused");
@@ -284,16 +284,16 @@ public static class StationPlacementChecks
         Require(Focus(true, false, false), "Without XR, a focused Game view allows input");
     }
 
-    private static void Input(StationQrPlacer placer, bool tracked = true, bool held = false, bool down = false, Vector2 stick = default)
+    private static void Input(StationPlacer placer, bool tracked = true, bool held = false, bool down = false, Vector2 stick = default)
         => Invoke(placer, "ProcessManualInput", tracked, held, down, false, stick, 0.1f);
-    private static bool Valid(StationQrPlacer placer)
+    private static bool Valid(StationPlacer placer)
     {
         object[] args = { null };
-        return (bool)typeof(StationQrPlacer).GetMethod("ValidateConfiguration", Private).Invoke(placer, args);
+        return (bool)typeof(StationPlacer).GetMethod("ValidateConfiguration", Private).Invoke(placer, args);
     }
-    private static T Get<T>(StationQrPlacer placer, string name) => (T)typeof(StationQrPlacer).GetField(name, Private).GetValue(placer);
-    private static void Set(StationQrPlacer placer, string name, object value) => typeof(StationQrPlacer).GetField(name, Private).SetValue(placer, value);
-    private static void Invoke(StationQrPlacer placer, string name, params object[] args) => typeof(StationQrPlacer).GetMethod(name, Private).Invoke(placer, args);
+    private static T Get<T>(StationPlacer placer, string name) => (T)typeof(StationPlacer).GetField(name, Private).GetValue(placer);
+    private static void Set(StationPlacer placer, string name, object value) => typeof(StationPlacer).GetField(name, Private).SetValue(placer, value);
+    private static void Invoke(StationPlacer placer, string name, params object[] args) => typeof(StationPlacer).GetMethod(name, Private).Invoke(placer, args);
     private static void Require(bool condition, string message)
     {
         checks++;

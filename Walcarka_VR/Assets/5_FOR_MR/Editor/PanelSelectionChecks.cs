@@ -19,7 +19,7 @@ public static class PanelSelectionChecks
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
         try
         {
-            var placer = new GameObject("TestPanelPlacer").AddComponent<StationQrPlacer>();
+            var placer = new GameObject("TestPanelPlacer").AddComponent<StationPlacer>();
             CheckSelection(placer);
             CheckPlacement(placer);
             CheckAuthoredPreview();
@@ -56,7 +56,7 @@ public static class PanelSelectionChecks
         Require(rejected, "Validator rejects a preview offset from its panel");
     }
 
-    private static void CheckSelection(StationQrPlacer placer)
+    private static void CheckSelection(StationPlacer placer)
     {
         var root = new GameObject("TestPicker");
         var picker = root.AddComponent<PanelPickPanelsController>();
@@ -115,7 +115,7 @@ public static class PanelSelectionChecks
         }
     }
 
-    private static void CheckPlacement(StationQrPlacer placer)
+    private static void CheckPlacement(StationPlacer placer)
     {
         Transform station = new GameObject("TestMainPanel").transform;
         Transform reference = new GameObject("Reference").transform;
@@ -142,13 +142,13 @@ public static class PanelSelectionChecks
         Require((bool)Call(placer, "BeginPanelPlacementCore", (object)new[] { first, second }), "Queue starts after main placement");
         Require(station.gameObject.activeSelf && placer.HasPlaced && !first.Root.gameObject.activeSelf, "Main panel stays visible while previewing charts");
         Input(placer, true, true);
-        Require(placer.State == StationQrPlacer.PlacementState.Placing, "Accept or opening trigger cannot confirm");
+        Require(placer.State == StationPlacer.PlacementState.Placing, "Accept or opening trigger cannot confirm");
         Input(placer);
         Input(placer, true, true);
         Input(placer, tracked: false);
-        Require(!first.IsPlaced && placer.State == StationQrPlacer.PlacementState.Placing, "Tracking loss invalidates a locked chart");
+        Require(!first.IsPlaced && placer.State == StationPlacer.PlacementState.Placing, "Tracking loss invalidates a locked chart");
         Input(placer, true, true);
-        Require(!first.IsPlaced && placer.State == StationQrPlacer.PlacementState.Placing, "Recovery still requires trigger release");
+        Require(!first.IsPlaced && placer.State == StationPlacer.PlacementState.Placing, "Recovery still requires trigger release");
         Input(placer);
         Input(placer, true, true);
         Input(placer);
@@ -156,7 +156,7 @@ public static class PanelSelectionChecks
             "First confirmation starts the second preview");
         Pose firstPose = first.ConfirmedPose;
         Input(placer, true, true);
-        Require(placer.State == StationQrPlacer.PlacementState.Placing, "Next chart requires its own trigger arming");
+        Require(placer.State == StationPlacer.PlacementState.Placing, "Next chart requires its own trigger arming");
         controller.position += Vector3.right;
         Input(placer);
         Input(placer, true, true);
@@ -182,17 +182,17 @@ public static class PanelSelectionChecks
             "Disabling placement cancels pending charts and preserves the main panel");
     }
 
-    private static StationQrPlacer.PanelTarget Target(string id)
+    private static StationPlacer.PanelTarget Target(string id)
     {
         Transform root = new GameObject(id).transform;
         Transform reference = new GameObject("Content").transform;
         reference.SetParent(root, false);
         reference.localPosition = new Vector3(0.1f, 0.2f, 0f);
         root.gameObject.SetActive(false);
-        return new StationQrPlacer.PanelTarget(id, id, root, reference, new Vector2(0.8f, 0.8f), 180f);
+        return new StationPlacer.PanelTarget(id, id, root, reference, new Vector2(0.8f, 0.8f), 180f);
     }
 
-    private static void Input(StationQrPlacer placer, bool held = false, bool down = false, bool tracked = true) =>
+    private static void Input(StationPlacer placer, bool held = false, bool down = false, bool tracked = true) =>
         Call(placer, "ProcessManualInput", tracked, held, down, false, Vector2.zero, 0.016f);
 
     private static object Call(object target, string name, params object[] args) =>

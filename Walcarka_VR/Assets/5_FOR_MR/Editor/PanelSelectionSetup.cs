@@ -115,8 +115,8 @@ public static class PanelSelectionSetup
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Exit Play Mode first.");
         if (SceneManager.GetActiveScene().path != "Assets/Scenes/MRScene.unity")
             throw new InvalidOperationException("Open MRScene before running this command.");
-        var placer = UnityEngine.Object.FindFirstObjectByType<StationQrPlacer>();
-        if (placer == null) throw new InvalidOperationException("Missing StationQrPlacer.");
+        var placer = UnityEngine.Object.FindFirstObjectByType<StationPlacer>();
+        if (placer == null) throw new InvalidOperationException("Missing StationPlacer.");
         var settings = new SerializedObject(placer);
         var previous = (Transform)settings.FindProperty("stationRoot").objectReferenceValue;
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + "StationRoot2.prefab");

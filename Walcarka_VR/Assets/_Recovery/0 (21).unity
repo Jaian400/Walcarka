@@ -5472,7 +5472,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d06bb43c68ae42038a67acd3220991d8, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::StationQrPlacer
+  m_EditorClassIdentifier: Assembly-CSharp::StationPlacer
   mruk: {fileID: 2120302310}
   stationRoot: {fileID: 600000000000010001}
   reference: {fileID: 526804269475754553}
@@ -14596,7 +14596,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 793856582}
-        m_TargetAssemblyTypeName: StationQrPlacer, Assembly-CSharp
+        m_TargetAssemblyTypeName: StationPlacer, Assembly-CSharp
         m_MethodName: PlaceAgain
         m_Mode: 1
         m_Arguments:

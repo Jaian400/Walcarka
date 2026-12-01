@@ -21,7 +21,7 @@ public sealed class PanelPickPanelsController : MonoBehaviour
     [SerializeField] private ButtonCustom acceptButton;
     [SerializeField] private GameObject chartFrame;
     [SerializeField] private StationPanelNavigator chartPanelPrefab;
-    [SerializeField] private StationQrPlacer placementController;
+    [SerializeField] private StationPlacer placementController;
     [SerializeField] private StationDataBuffer dataBuffer;
     [SerializeField] private float panelFacingYawOffset = 180f;
 
@@ -32,8 +32,8 @@ public sealed class PanelPickPanelsController : MonoBehaviour
 
     private readonly HashSet<string> selectedIds = new HashSet<string>(StringComparer.Ordinal);
     private readonly List<string> acceptedIds = new List<string>();
-    private readonly Dictionary<string, StationQrPlacer.PanelTarget> panels =
-        new Dictionary<string, StationQrPlacer.PanelTarget>(StringComparer.Ordinal);
+    private readonly Dictionary<string, StationPlacer.PanelTarget> panels =
+        new Dictionary<string, StationPlacer.PanelTarget>(StringComparer.Ordinal);
     private bool initialized;
     private bool subscribed;
     private bool ownsPlacement;
@@ -69,7 +69,7 @@ public sealed class PanelPickPanelsController : MonoBehaviour
         }
     }
 
-    public void Initialize(StationQrPlacer placer, StationDataBuffer buffer)
+    public void Initialize(StationPlacer placer, StationDataBuffer buffer)
     {
         ResolveCounter();
         if (placer != null && placementController != placer)
@@ -80,7 +80,7 @@ public sealed class PanelPickPanelsController : MonoBehaviour
         if (buffer != null) dataBuffer = buffer;
         if (placementController == null)
         {
-            var candidates = FindObjectsByType<StationQrPlacer>(FindObjectsSortMode.None);
+            var candidates = FindObjectsByType<StationPlacer>(FindObjectsSortMode.None);
             if (candidates.Length == 1) placementController = candidates[0];
         }
         if (!initialized)
@@ -164,7 +164,7 @@ public sealed class PanelPickPanelsController : MonoBehaviour
     {
         if (!Application.isPlaying || !initialized || !isActiveAndEnabled || SelectedCount == 0 ||
             placementController == null || !placementController.HasPlaced || placementController.IsPlacementInProgress) return;
-        var pending = new List<StationQrPlacer.PanelTarget>();
+        var pending = new List<StationPlacer.PanelTarget>();
         var requested = new List<string>();
         try
         {
@@ -197,7 +197,7 @@ public sealed class PanelPickPanelsController : MonoBehaviour
         // selected charts from the first panel, without adding another root screen.
         if (ownsPlacement)
         {
-            foreach (StationQrPlacer.PanelTarget target in pending)
+            foreach (StationPlacer.PanelTarget target in pending)
                 target.IsPlaced = false;
         }
         acceptedIds.Clear();
@@ -211,7 +211,7 @@ public sealed class PanelPickPanelsController : MonoBehaviour
 
     public void RestartSelectedPlacements() => AcceptSelection();
 
-    private StationQrPlacer.PanelTarget CreatePanel(ChartChoice choice)
+    private StationPlacer.PanelTarget CreatePanel(ChartChoice choice)
     {
         var staging = new GameObject("ChartPanelStaging");
         staging.SetActive(false);
@@ -250,7 +250,7 @@ public sealed class PanelPickPanelsController : MonoBehaviour
             panelRoot.SetParent(null, false);
             panelRoot.localScale = Vector3.one;
             panelRoot.gameObject.SetActive(false);
-            return new StationQrPlacer.PanelTarget(choice.chartId, choice.displayName, panelRoot,
+            return new StationPlacer.PanelTarget(choice.chartId, choice.displayName, panelRoot,
                 reference, new Vector2(0.8f, 0.8f), panelFacingYawOffset);
         }
         catch

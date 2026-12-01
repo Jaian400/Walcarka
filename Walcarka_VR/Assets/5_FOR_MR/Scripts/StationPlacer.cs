@@ -6,7 +6,7 @@ using TMPro;
 using UnityEngine;
 
 [DisallowMultipleComponent]
-public sealed class StationQrPlacer : MonoBehaviour
+public sealed class StationPlacer : MonoBehaviour
 {
     public enum PlacementMode { QR = 0, Manual = 1, Auto = 2 }
     public enum PlacementState { Idle, Placing, AwaitingTriggerRelease, Placed, ScanningQr, DetectingMode }
@@ -761,7 +761,7 @@ public sealed class StationQrPlacer : MonoBehaviour
     {
         if (Status == message) return;
         Status = message;
-        if (warning) Debug.LogWarning("[StationQrPlacer] " + message, this);
+        if (warning) Debug.LogWarning("[StationPlacer] " + message, this);
     }
 
     private void OnApplicationPause(bool value)

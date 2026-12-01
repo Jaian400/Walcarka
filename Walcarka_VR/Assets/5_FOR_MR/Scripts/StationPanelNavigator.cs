@@ -54,7 +54,7 @@ public sealed class StationPanelNavigator : MonoBehaviour
     private GameObject runtimeRoot;
     private int currentIndex = -1;
     private bool initialized;
-    private StationQrPlacer placementController;
+    private StationPlacer placementController;
     private StationDataBuffer dataBuffer;
 
     public int PageCount => instances.Count;
@@ -105,7 +105,7 @@ public sealed class StationPanelNavigator : MonoBehaviour
     private void BuildPages()
     {
         InitializationError = null;
-        var placers = FindObjectsByType<StationQrPlacer>(FindObjectsSortMode.None);
+        var placers = FindObjectsByType<StationPlacer>(FindObjectsSortMode.None);
         if (placers.Length == 1) placementController = placers[0];
         if (!ValidateConfiguration(out string error))
         {

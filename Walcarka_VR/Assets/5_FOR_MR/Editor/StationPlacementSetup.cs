@@ -26,8 +26,8 @@ public static class StationPlacementSetup
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Exit Play Mode first.");
         var scene = SceneManager.GetActiveScene();
         if (scene.path != ScenePath) scene = EditorSceneManager.OpenScene(ScenePath);
-        var placer = UnityEngine.Object.FindFirstObjectByType<StationQrPlacer>();
-        if (placer == null) throw new InvalidOperationException("Missing StationQrPlacer.");
+        var placer = UnityEngine.Object.FindFirstObjectByType<StationPlacer>();
+        if (placer == null) throw new InvalidOperationException("Missing StationPlacer.");
         var settings = new SerializedObject(placer);
         var station = (Transform)settings.FindProperty("stationRoot").objectReferenceValue;
         var reference = (Transform)settings.FindProperty("reference").objectReferenceValue;
@@ -75,7 +75,7 @@ public static class StationPlacementSetup
 
         var controls = head.Find("PlacementControls");
         if (controls != null) UnityEngine.Object.DestroyImmediate(controls.gameObject);
-        settings.FindProperty("placementMode").enumValueIndex = (int)StationQrPlacer.PlacementMode.Auto;
+        settings.FindProperty("placementMode").enumValueIndex = (int)StationPlacer.PlacementMode.Auto;
         settings.FindProperty("controllerOrigin").objectReferenceValue = controller;
         settings.FindProperty("head").objectReferenceValue = head;
         settings.FindProperty("placementPreview").objectReferenceValue = preview;
