@@ -4,6 +4,7 @@
 .venv
 BackendPython/wykresy_wyniki/*.png
 BackendPython/images/*.png
+BackendPython/metrics/**/analysis_results/**/*.png
 
 # Unity build artifacts
 /[Bb]uild/
