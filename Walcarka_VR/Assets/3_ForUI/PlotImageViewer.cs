@@ -46,11 +46,19 @@ public class PlotImageViewer : MonoBehaviour
 
         if (newTexture != null)
         {
-            Texture2D oldTexture = plotDisplay.texture as Texture2D;
-            plotDisplay.texture = newTexture;
+            WalcarkaProfiler.Instance.AppendCsvDebugString("PLOT_TEXTURE_EMBED_START");
+            try
+            {
+                Texture2D oldTexture = plotDisplay.texture as Texture2D;
+                plotDisplay.texture = newTexture;
 
-            if (oldTexture != null)
-                Destroy(oldTexture);
+                if (oldTexture != null)
+                    Destroy(oldTexture);
+            }
+            finally
+            {
+                WalcarkaProfiler.Instance.AppendCsvDebugString("PLOT_TEXTURE_EMBED_STOP");
+            }
 
             long endMem = System.GC.GetTotalMemory(false);
             long allocatedBytes = endMem - startMem;

@@ -1,0 +1,4 @@
+﻿file,available,copies_found,needed_fields
+chart_profiler_results.csv,False,0,PointsAdded;ChartTime_ms;FrameTime_ms;ChartImpact_Percent;FPS;AllocatedMemory_B
+chart_profiler_results_v2.csv,False,0,WindowFrames;PointsAdded;ChartApiTime_ms;FrameTimeMean_ms;FrameTimeP50_ms;FrameTimeP95_ms;FrameTimeP99_ms;ChartApiImpact_Percent;WindowFPS;ManagedHeapDelta_KB
+image_transfer_results.csv,False,0,TotalTime_ms;FramesInBg;AvgFPS;AllocatedMemory_KB

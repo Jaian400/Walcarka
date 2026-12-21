@@ -1,0 +1,7 @@
+﻿Metryka;Przed pobieraniem (before);W trakcie pobierania (during);Koniec pobierania / LoadImage (crosses_download_end);Po pobieraniu (after)
+Liczba klatek;355;17;5;337
+Średni odstęp klatek [ms];13,93;13,29;132,68;14,44
+Mediana odstępu klatek [ms];13,97;13,80;127,14;14,14
+p95 odstępu klatek [ms];14,48;14,44;141,31;15,71
+Maksymalny odstęp klatek [ms];14,76;14,57;141,37;27,52
+Klatki > 100 ms;0;0;5;0

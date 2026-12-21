@@ -1,0 +1,9 @@
+﻿Metryka;Quest 2 – UDP_DISCOVERY;Quest 2 – TCP_CONNECT;Quest 2 – TCP_DATA_STREAM;Quest 3 – UDP_DISCOVERY;Quest 3 – TCP_CONNECT;Quest 3 – TCP_DATA_STREAM
+Liczba eventów;3;3;3;3;3;3
+Liczba próbek OVR;0;0;23;1;0;22
+Czas trwania – średnia (mediana) [ms];24,21 (24,70);15,12 (14,13);7673,60 (7680,36);30,15 (32,60);19,73 (21,82);7339,06 (7339,94)
+Czas trwania – min / max [ms];14,09 / 33,85;11,78 / 19,45;7656,77 / 7683,67;17,84 / 40,01;14,59 / 22,77;7333,66 / 7343,60
+Średni FPS;—;—;69,38;73,00;—;72,09
+Wykorzystanie CPU [%];—;—;58,64;33,00;—;41,99
+Wykorzystanie GPU [%];—;—;65,99;42,00;—;40,48
+Horyzont predykcji pozy [ms];—;—;48,12;27,62;—;30,57

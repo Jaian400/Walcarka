@@ -1,0 +1,9 @@
+﻿Metryka;Quest 2 (n = 57);Quest 3 (n = 53)
+Liczba próbek;57;53
+Średni FPS (mediana);70,98 (72,00);71,98 (72,00)
+Proxy czasu klatki p50 / p95 / p99 [ms];13,89 / 15,63 / 16,10;13,89 / 14,71 / 14,93
+Wykorzystanie CPU – średnia (mediana) [%];39,26 (38,00);35,55 (35,00)
+Wykorzystanie GPU – średnia (mediana) [%];70,07 (69,00);40,15 (40,00)
+Czas GPU aplikacji – średnia (mediana) [µs];8061 (8052);4587 (4644)
+Pamięć PSS – średnia (mediana) [MB];618,65 (661,00);665,40 (730,00)
+Dostępna pamięć – średnia (mediana) [MB];2864,96 (2823,00);2821,36 (2881,00)

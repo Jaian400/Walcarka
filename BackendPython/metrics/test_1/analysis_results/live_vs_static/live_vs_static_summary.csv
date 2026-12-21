@@ -1,0 +1,5 @@
+﻿device,method,n_events,source_event,dataset_match_confirmed,mean_duration_ms,median_duration_ms,mean_average_frame_rate,median_average_frame_rate,mean_frame_time_proxy_ms,median_frame_time_proxy_ms,mean_cpu_utilization_percentage,median_cpu_utilization_percentage,mean_gpu_utilization_percentage,median_gpu_utilization_percentage,mean_app_gpu_time_microseconds,median_app_gpu_time_microseconds,mean_app_pss_MB,median_app_pss_MB,mean_app_rss_MB,median_app_rss_MB,mean_app_uss_MB,median_app_uss_MB
+Q2,live_chart_proxy,3,TCP_DATA_STREAM,no,7673.6,7680.36,69.375,69.5,14.4146,14.3885,58.6369,57.875,65.994,66.5,8024.94,8032,523.333,462,647,604,504.333,440
+Q2,static_png_proxy,5,PLOT_TEXTURE_DOWNLOAD,no,162.283,151.902,69,69,14.4928,14.4928,50,50,72,72,8087,8087,748,748,860,860,723,723
+Q3,live_chart_proxy,3,TCP_DATA_STREAM,no,7339.06,7339.94,72.0893,72.125,13.8717,13.8648,41.994,42.125,40.4762,40,4548.08,4486.38,450.333,467,571.333,591,432,449
+Q3,static_png_proxy,6,PLOT_TEXTURE_DOWNLOAD,no,301.669,118.88,72,72,13.8889,13.8889,29,29,38,38,4215,4215,730,730,851,851,709,709

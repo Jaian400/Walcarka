@@ -1,0 +1,6 @@
+﻿measure,availability,note
+Rozmiar pliku i wymiary PNG,brak,Nie ma ich w wyciętych OVR eventach.
+Czas HTTP osobno,brak,PLOT_TEXTURE_DOWNLOAD obejmuje pobieranie i dekodowanie PNG.
+Czas dekodowania osobno,częściowo,LoadImage mieści się w czasie pobierania; brak osobnego stopera dekodowania.
+Czas do pierwszej widocznej klatki,częściowo,Dostępne są próbki klatek po evencie; brak znacznika zakończenia renderowania tekstury.
+FPS i czas klatki podczas pobierania,dostępne dla zapisów z profilerem klatek,Próbki klatek i image_transfer_results pozwalają ocenić wpływ na płynność; pamięć jest tylko przybliżeniem managed heap.

@@ -1,0 +1,8 @@
+﻿Metryka;Quest 2 – PLOT_TEXTURE_DOWNLOAD;Quest 2 – PLOT_TEXTURE_EMBED;Quest 3 – PLOT_TEXTURE_DOWNLOAD;Quest 3 – PLOT_TEXTURE_EMBED
+Liczba eventów;5;15;6;18
+Czas trwania – średnia (mediana) [ms];162,28 (151,90);0,35 (0,24);301,67 (118,88);0,22 (0,26)
+Czas trwania – min / max [ms];141,09 / 204,54;0,14 / 1,96;107,71 / 1147,95;0,10 / 0,32
+Średni FPS;69,00;—;72,00;—
+Wykorzystanie CPU [%];50,00;—;29,00;—
+Wykorzystanie GPU [%];72,00;—;38,00;—
+Pamięć PSS [MB];748,00;—;730,00;—

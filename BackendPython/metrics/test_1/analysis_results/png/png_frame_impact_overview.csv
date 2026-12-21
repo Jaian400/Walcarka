@@ -1,0 +1,11 @@
+﻿device,metryka,liczba,średnia,mediana,minimum,maksimum,uwaga,średni FPS podczas operacji
+Q2,Czas eventu pobrania PNG [ms],5,162.283,151.902,141.088,204.54,,
+Q2,Czas capture klatek [ms],5,162.295,151.898,141.05,204.517,,
+Q2,Odstęp przecinający koniec pobierania [ms],5,132.68,127.135,126.848,141.37,,
+Q2,Time.unscaledDeltaTime klatki przecinającej koniec [ms],5,133.14,128.495,126.013,145.047,,
+Q2,FPS z okna chart profilera po grupie PNG,5,62.608,63.3,59.95,63.9,Okno ok. 1 s; obejmuje także czas poza eventem PNG.,
+Q2,"Czas API XCharts w tym oknie [ms, suma 3 wykresów]",5,0,0,0,0,Oddzielny pomiar AddXAxisData/AddData; nie obejmuje dekodowania PNG ani renderowania GPU.,
+Q2,Czas całej operacji 01_moment.png [ms],5,161,151,140,201,Łączny czas HTTP i dekodowania PNG; nie jest to sam czas transferu sieciowego.,20.42
+Q2,Czas całej operacji 01_prad.png [ms],5,122.4,114,103,160,Łączny czas HTTP i dekodowania PNG; nie jest to sam czas transferu sieciowego.,26.82
+Q2,Czas całej operacji 01_predkosc.png [ms],5,84.8,77,67,122,Łączny czas HTTP i dekodowania PNG; nie jest to sam czas transferu sieciowego.,38.6
+Q2,Próby z odstępem klatek >100 ms na końcu eventu,5,,,,,5 prób z profilerem klatek; odstęp na granicy może obejmować końcówkę eventu.,

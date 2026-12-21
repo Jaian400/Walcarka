@@ -1,0 +1,16 @@
+﻿device,trial,event_sequence,image_name,total_time_ms,frames_during_operation,average_fps_during_operation,managed_memory_delta_kb,measurement_note
+Q2,1,001,01_predkosc.png,122,6,49,132,Czas obejmuje HTTP i LoadImage; FPS to średnia z całej operacji.
+Q2,1,001,01_prad.png,160,6,37.4,184,Czas obejmuje HTTP i LoadImage; FPS to średnia z całej operacji.
+Q2,1,001,01_moment.png,201,6,29.8,308,Czas obejmuje HTTP i LoadImage; FPS to średnia z całej operacji.
+Q2,2,002,01_predkosc.png,81,3,36.9,88,Czas obejmuje HTTP i LoadImage; FPS to średnia z całej operacji.
+Q2,2,002,01_prad.png,121,3,24.8,148,Czas obejmuje HTTP i LoadImage; FPS to średnia z całej operacji.
+Q2,2,002,01_moment.png,162,3,18.5,256,Czas obejmuje HTTP i LoadImage; FPS to średnia z całej operacji.
+Q2,3,003,01_predkosc.png,67,2,29.7,92,Czas obejmuje HTTP i LoadImage; FPS to średnia z całej operacji.
+Q2,3,003,01_prad.png,103,2,19.3,168,Czas obejmuje HTTP i LoadImage; FPS to średnia z całej operacji.
+Q2,3,003,01_moment.png,140,2,14.2,288,Czas obejmuje HTTP i LoadImage; FPS to średnia z całej operacji.
+Q2,4,004,01_predkosc.png,77,3,38.6,96,Czas obejmuje HTTP i LoadImage; FPS to średnia z całej operacji.
+Q2,4,004,01_prad.png,114,3,26.3,172,Czas obejmuje HTTP i LoadImage; FPS to średnia z całej operacji.
+Q2,4,004,01_moment.png,151,3,19.8,276,Czas obejmuje HTTP i LoadImage; FPS to średnia z całej operacji.
+Q2,5,005,01_predkosc.png,77,3,38.8,100,Czas obejmuje HTTP i LoadImage; FPS to średnia z całej operacji.
+Q2,5,005,01_prad.png,114,3,26.3,164,Czas obejmuje HTTP i LoadImage; FPS to średnia z całej operacji.
+Q2,5,005,01_moment.png,151,3,19.8,280,Czas obejmuje HTTP i LoadImage; FPS to średnia z całej operacji.

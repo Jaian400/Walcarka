@@ -1,0 +1,9 @@
+﻿Metryka;Quest 2 – TCP + XCharts (live_chart_proxy);Quest 2 – HTTP + PNG (static_png_proxy);Quest 3 – TCP + XCharts (live_chart_proxy);Quest 3 – HTTP + PNG (static_png_proxy)
+Liczba eventów;3;5;3;6
+Czas trwania – średnia (mediana) [ms];7673,60 (7680,36);162,28 (151,90);7339,06 (7339,94);301,67 (118,88)
+Średni FPS;69,38;69,00;72,09;72,00
+Proxy czasu klatki [ms];14,41;14,49;13,87;13,89
+Wykorzystanie CPU [%];58,64;50,00;41,99;29,00
+Wykorzystanie GPU [%];65,99;72,00;40,48;38,00
+Czas GPU aplikacji [µs];8025;8087;4548;4215
+Pamięć PSS [MB];523,33;748,00;450,33;730,00

@@ -50,8 +50,16 @@ public class BlachaInfo : MonoBehaviour
 
     public void Respawn()
     {
-        SetMeasurements(0.3f, 0.1f, 0.04f); // on sam wezmie skale
-        Spawn();
+        WalcarkaProfiler.Instance.AppendCsvDebugString("BLACHA_RESET_START");
+        try
+        {
+            SetMeasurements(0.3f, 0.1f, 0.04f); // on sam wezmie skale
+            Spawn();
+        }
+        finally
+        {
+            WalcarkaProfiler.Instance.AppendCsvDebugString("BLACHA_RESET_STOP");
+        }
     }
 
     void Update()

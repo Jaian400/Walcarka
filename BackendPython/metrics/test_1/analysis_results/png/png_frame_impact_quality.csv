@@ -1,0 +1,2 @@
+﻿device_scope,capture_files,event_count,frame_batch_count,image_profiler_rows,max_abs_event_frame_duration_delta_ms,status
+all devices and recordings pooled,1,5,5,15,0.086,"całość połączona; czasy eventów i capture zgodne w granicach 0,1 ms"

@@ -57,6 +57,7 @@ public class WalcarkaProcessor : MonoBehaviour
                 if (bottomRollerCollider != null) 
                     bottomRollerCollider.enabled = false;
 
+                WalcarkaProfiler.Instance.AppendCsvDebugString("WALCOWANIE_START");
                 isProcessing = true;
                 isStabilizing = true;
 
@@ -166,6 +167,9 @@ public class WalcarkaProcessor : MonoBehaviour
 
     void End()
     {
+        if (isProcessing)
+            WalcarkaProfiler.Instance.AppendCsvDebugString("WALCOWANIE_STOP");
+
         rolledObject.transform.SetPositionAndRotation(exitPoint.position, exitPoint.rotation);
 
         var rb = rolledObject.GetComponent<Rigidbody>();

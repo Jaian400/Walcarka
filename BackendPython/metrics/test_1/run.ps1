@@ -1,0 +1,5 @@
+python "$PSScriptRoot\analyze_baseline.py"
+python "$PSScriptRoot\analyze_network.py"
+python "$PSScriptRoot\analyze_png.py"
+python "$PSScriptRoot\analyze_png_frame_impact.py"
+python "$PSScriptRoot\analyze_live_vs_static.py"
