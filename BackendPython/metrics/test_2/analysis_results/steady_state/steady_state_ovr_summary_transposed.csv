@@ -1,0 +1,11 @@
+﻿Metryka;Quest 2 – 1 wykres (Line/Bar);Quest 2 – 2 wykresy (Line/Bar);Quest 2 – Wykres punktowy (Scatter);Quest 3 – 1 wykres (Line/Bar);Quest 3 – 2 wykresy (Line/Bar);Quest 3 – Wykres punktowy (Scatter)
+Liczba próbek OVR [s];358;222;190;311;169;101
+Średni FPS (mediana);71,63 (72,00);71,53 (72,00);57,86 (50,50);72,41 (73,00);72,43 (72,00);63,62 (59,00)
+Wykorzystanie CPU – średnia (mediana) [%];42,61 (40,00);49,37 (47,00);64,15 (66,00);36,01 (35,00);40,01 (41,00);57,11 (62,00)
+Wykorzystanie GPU – średnia (mediana) [%];55,33 (52,00);57,37 (55,00);51,09 (50,00);45,38 (45,00);44,93 (46,00);52,13 (52,00)
+Czas GPU aplikacji – średnia (mediana) [µs];4532 (4345);4707 (4580);5199 (5273);3744 (3762);3643 (3734);5441 (5814)
+Czas TimeWarp GPU – średnia (mediana) [µs];2971 (2744);3083 (2749);2814 (2678);2413 (2400);2415 (2422);2410 (2406)
+Horyzont predykcji pozy – średnia (mediana) [ms];36,55 (35,92);37,26 (37,15);36,33 (36,27);27,97 (27,63);28,19 (27,96);32,03 (33,24)
+Pamięć PSS – średnia (mediana) [MB];858,28 (866,00);877,83 (866,00);880,07 (884,00);878,53 (902,00);867,64 (902,00);882,76 (922,00)
+Dostępna pamięć – średnia (mediana) [MB];2396,69 (2395,00);2375,05 (2367,00);2365,17 (2371,00);2391,91 (2452,00);2384,98 (2452,00);2374,15 (2473,00)
+Suma klatek przeterminowanych (stale);228;186;2849;169;115;1016

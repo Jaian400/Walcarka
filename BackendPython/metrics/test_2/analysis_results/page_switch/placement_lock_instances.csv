@@ -1,0 +1,10 @@
+﻿device,run_id,batch_id,event_tag,context,span_duration_ms,managed_heap_delta_kb,before_median_frame_time_ms,near_max_frame_time_ms,exceeds_72hz_budget,exceeds_27_78ms
+Q2,test_2_1_Q2,2,MANUAL_PLACEMENT_CONFIRM,StationRoot,4.022,12,14.0193,65.1383,True,True
+Q2,test_2_2_Q2,2,MANUAL_PLACEMENT_CONFIRM,StationRoot,4.0239,12,13.9604,81.9626,True,True
+Q2,test_2_3_Q2,2,MANUAL_PLACEMENT_CONFIRM,StationRoot,4.2448,24,13.9379,14.4923,True,False
+Q3,test_2_1_Q3,2,QR_PLACEMENT_LOCK,Walcarka,1.7224,8,13.867,86.1349,True,True
+Q3,test_2_1_Q3,41,MANUAL_PLACEMENT_CONFIRM,StationRoot,3.2658,32,13.8643,21.5061,True,False
+Q3,test_2_2_Q3,2,QR_PLACEMENT_LOCK,Walcarka,2.7704,12,13.9432,81.6848,True,True
+Q3,test_2_2_Q3,41,MANUAL_PLACEMENT_CONFIRM,StationRoot,3.0588,32,13.8796,21.3918,True,False
+Q3,test_2_3_Q3,2,QR_PLACEMENT_LOCK,Walcarka,1.7382,12,13.8524,104.485,True,True
+Q3,test_2_3_Q3,41,MANUAL_PLACEMENT_CONFIRM,StationRoot,3.6325,48,13.9002,25.3472,True,False

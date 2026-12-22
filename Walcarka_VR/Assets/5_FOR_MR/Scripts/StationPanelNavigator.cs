@@ -219,17 +219,31 @@ public sealed class StationPanelNavigator : MonoBehaviour
     private void ShowPage(int index)
     {
         if (currentIndex == index) return;
-        if (currentIndex >= 0) instances[currentIndex].SetActive(false);
-        currentIndex = index;
-        instances[currentIndex].SetActive(true);
-
-        ChartPage page = pages[currentIndex];
-        string title = string.IsNullOrWhiteSpace(page.displayName) ? page.prefab.name : page.displayName;
-        if (pageLabel != null) 
+        bool isRuntimeSwitch = initialized && currentIndex >= 0;
+        string fromPageId = isRuntimeSwitch ? pages[currentIndex].pageId : string.Empty;
+        string toPageId = index >= 0 && index < pages.Length ? pages[index].pageId : string.Empty;
+        int spikeBatchId = isRuntimeSwitch
+            ? WalcarkaProfiler.BeginSpikeCapture("PAGE_SWITCH_V082", $"{gameObject.name}:{fromPageId}->{toPageId}")
+            : 0;
+        try
         {
-            pageLabel.text = $"Panel {currentIndex + 1}/{instances.Count}";
+            if (currentIndex >= 0) instances[currentIndex].SetActive(false);
+            currentIndex = index;
+            instances[currentIndex].SetActive(true);
+
+            ChartPage page = pages[currentIndex];
+            string title = string.IsNullOrWhiteSpace(page.displayName) ? page.prefab.name : page.displayName;
+            if (pageLabel != null) 
+            {
+                pageLabel.text = $"Panel {currentIndex + 1}/{instances.Count}";
+            }
+            onPageChanged?.Invoke(page.pageId);
         }
-        onPageChanged?.Invoke(page.pageId);
+        finally
+        {
+            if (spikeBatchId != 0)
+                WalcarkaProfiler.EndSpikeCapture(spikeBatchId);
+        }
     }
 
     private void SetNavigationVisible(bool visible)

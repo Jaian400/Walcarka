@@ -1,0 +1,10 @@
+﻿Metryka;Quest 2 (n = 118);Quest 3 (n = 108)
+Liczba przełączeń stron;118;108
+Czas obsługi zdarzenia – średnia (mediana) [ms];5,56 (5,25);2,99 (2,69)
+Czas obsługi – min / max [ms];3,17 / 10,57;1,40 / 6,51
+Szczytowy czas klatki – średnia (mediana) [ms];26,73 (25,23);21,50 (20,25)
+Szczytowy czas klatki – p95 [ms];35,23;32,74
+Szczytowy czas klatki – min / max [ms];15,78 / 67,88;15,56 / 48,20
+Udział przełączeń > 13,89 ms (budżet 72 Hz) [%];100,0;100,0
+Udział przełączeń > 27,78 ms (2 klatki) [%];26,3;7,4
+Przyrost sterty – średnia (mediana) [KB];75,4 (20,0);83,5 (24,0)

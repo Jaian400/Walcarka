@@ -128,9 +128,12 @@ public sealed class StationQrPlacer : MonoBehaviour
 
     private void RestartPlacementForMode(PlacementMode mode)
     {
-        StopPlacement();
+        StopPlacement(restarting: true);
         if (!ValidateConfigurationForMode(mode, out string error))
         {
+            bool placed = hasConfirmedPose && State == PlacementState.Placed;
+            WalcarkaProfiler.SetStationPlaced(placed);
+            WalcarkaProfiler.TransitionStateWindow("PLACEMENT", placed ? "STATION_PLACED_STATE" : null);
             Report(error, true);
             return;
         }
@@ -292,6 +295,8 @@ public sealed class StationQrPlacer : MonoBehaviour
         State = PlacementState.Placing;
         stationRoot.gameObject.SetActive(false);
         placementPreview.gameObject.SetActive(false);
+        WalcarkaProfiler.SetStationPlaced(false);
+        WalcarkaProfiler.TransitionStateWindow("PLACEMENT", "MANUAL_STATION_PLACEMENT");
         Report(ManualReadyMessage);
     }
 
@@ -360,7 +365,18 @@ public sealed class StationQrPlacer : MonoBehaviour
         }
         if (State == PlacementState.AwaitingTriggerRelease)
         {
-            if (!triggerHeld) CompletePlacement(candidatePose, "Ustawiono stację. X: ustaw ręcznie. Y: skanuj QR.");
+            if (!triggerHeld)
+            {
+                int confirmSpikeId = WalcarkaProfiler.BeginSpikeCapture("MANUAL_PLACEMENT_CONFIRM", "StationRoot");
+                try
+                {
+                    CompletePlacement(candidatePose, "Ustawiono stację. X: ustaw ręcznie. Y: skanuj QR.");
+                }
+                finally
+                {
+                    WalcarkaProfiler.EndSpikeCapture(confirmSpikeId);
+                }
+            }
             return;
         }
         float delta = IsFinite(elapsed) ? Mathf.Clamp(elapsed, 0f, 0.1f) : 0f;
@@ -438,6 +454,8 @@ public sealed class StationQrPlacer : MonoBehaviour
         State = PlacementState.Placed;
         stationRoot.gameObject.SetActive(true);
         StopScanning();
+        WalcarkaProfiler.SetStationPlaced(true);
+        WalcarkaProfiler.TransitionStateWindow("PLACEMENT", "STATION_PLACED_STATE");
         Report(message);
     }
 
@@ -465,6 +483,8 @@ public sealed class StationQrPlacer : MonoBehaviour
             config.QRCodeTrackingEnabled = true;
             mruk.SceneSettings.TrackerConfiguration = config;
             if (hideUntilPlaced) stationRoot.gameObject.SetActive(false);
+            WalcarkaProfiler.SetStationPlaced(false);
+            WalcarkaProfiler.TransitionStateWindow("PLACEMENT", "QR_SCANNING");
             mruk.GetTrackables(trackables);
             foreach (MRUKTrackable trackable in trackables) OnTrackableAdded(trackable);
             Report("Spójrz na kod QR: " + expectedPayload);
@@ -515,14 +535,24 @@ public sealed class StationQrPlacer : MonoBehaviour
             }
             if (selected == null) return;
         }
-        Transform marker = selected.transform;
-        Vector3 referencePosition = marker.position + marker.rotation * positionOffset;
-        Quaternion referenceRotation = marker.rotation * Quaternion.Euler(rotationOffsetEuler);
-        Quaternion rootRotation = referenceRotation * Quaternion.Inverse(referenceLocalRotation);
-        CompletePlacement(new Pose(referencePosition - rootRotation * referenceLocalPosition, rootRotation), "Placed station at QR: " + expectedPayload);
+        int lockSpikeId = WalcarkaProfiler.BeginSpikeCapture("QR_PLACEMENT_LOCK", expectedPayload);
+        try
+        {
+            Transform marker = selected.transform;
+            Vector3 referencePosition = marker.position + marker.rotation * positionOffset;
+            Quaternion referenceRotation = marker.rotation * Quaternion.Euler(rotationOffsetEuler);
+            Quaternion rootRotation = referenceRotation * Quaternion.Inverse(referenceLocalRotation);
+            CompletePlacement(new Pose(referencePosition - rootRotation * referenceLocalPosition, rootRotation), "Placed station at QR: " + expectedPayload);
+        }
+        finally
+        {
+            WalcarkaProfiler.EndSpikeCapture(lockSpikeId);
+        }
     }
 
-    private void StopPlacement()
+    private void StopPlacement() => StopPlacement(restarting: false);
+
+    private void StopPlacement(bool restarting)
     {
         bool wasPlacing = IsManualPlacement || State == PlacementState.ScanningQr || State == PlacementState.DetectingMode;
         StopScanning();
@@ -531,6 +561,12 @@ public sealed class StationQrPlacer : MonoBehaviour
         triggerArmed = false;
         hasCandidate = false;
         State = hasConfirmedPose ? PlacementState.Placed : PlacementState.Idle;
+        if (!restarting)
+        {
+            bool placed = hasConfirmedPose && State == PlacementState.Placed;
+            WalcarkaProfiler.SetStationPlaced(placed);
+            WalcarkaProfiler.TransitionStateWindow("PLACEMENT", placed ? "STATION_PLACED_STATE" : null);
+        }
         if (!wasPlacing || stationRoot == null) return;
         if (hasConfirmedPose) stationRoot.SetPositionAndRotation(confirmedPose.position, confirmedPose.rotation);
         stationRoot.gameObject.SetActive(hasConfirmedPose || stationWasActive);

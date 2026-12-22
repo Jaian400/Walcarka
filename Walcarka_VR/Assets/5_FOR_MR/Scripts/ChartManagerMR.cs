@@ -4,6 +4,7 @@ using System.Globalization;
 using TMPro;
 using UnityEngine;
 using XCharts.Runtime;
+using Stopwatch = System.Diagnostics.Stopwatch;
 
 [DisallowMultipleComponent]
 public sealed class ChartManagerMR : MonoBehaviour
@@ -61,6 +62,13 @@ public sealed class ChartManagerMR : MonoBehaviour
     private long previousTimeMilliseconds;
     private bool hasPreviousTime;
     private double gapThresholdMilliseconds;
+    private bool registeredWithProfiler;
+    private double profilerWindowElapsedSeconds;
+    private double profilerWindowLayoutMs;
+    private double profilerWindowAppendMs;
+    private int profilerWindowPointsAdded;
+    private int profilerWindowFrames;
+    private long profilerWindowHeapStartBytes;
 
     public long LastRenderedSequence => lastRenderedSequence;
 
@@ -72,35 +80,58 @@ public sealed class ChartManagerMR : MonoBehaviour
 
     private void OnEnable()
     {
+        if (Application.isPlaying && !registeredWithProfiler)
+        {
+            registeredWithProfiler = true;
+            ResetProfilerWindow();
+            WalcarkaProfiler.RegisterActiveChart();
+        }
         if (started) RefreshFromBuffer();
     }
 
     private void OnDisable()
     {
+        if (registeredWithProfiler)
+        {
+            FlushProfilerWindow();
+            registeredWithProfiler = false;
+            WalcarkaProfiler.UnregisterActiveChart();
+        }
         Unsubscribe();
     }
 
     private void LateUpdate()
     {
         if (!chartInitialized || activeChart == null) return;
+        long layoutStartTicks = Stopwatch.GetTimestamp();
         var grid = activeChart.GetChartComponent<GridCoord>();
         var xAxis = activeChart.GetChartComponent<XAxis>();
         var yAxis = activeChart.GetChartComponent<YAxis>();
-        if (grid == null || xAxis == null || yAxis == null ||
-            xAxis.context.labelObjectList.Count == 0 || yAxis.context.labelObjectList.Count == 0) return;
-
-        Vector2 xLabels = MeasureAxisLabels(xAxis);
-        Vector2 yLabels = MeasureAxisLabels(yAxis);
-        Vector2 xName = MeasureAxisName(xAxis);
-        Vector2 yName = MeasureAxisName(yAxis);
-        Vector3 margins = CalculateAxisMargins(xLabels, yLabels, xName, yName);
-        if (Mathf.Abs(grid.left - margins.x) > 0.5f) grid.left = margins.x;
-        if (Mathf.Abs(grid.bottom - margins.y) > 0.5f) grid.bottom = margins.y;
-        if (Mathf.Abs(grid.right - margins.z) > 0.5f) grid.right = margins.z;
-        xAxis.axisName.labelStyle.offset = new Vector3(0f,
-            -Mathf.Ceil(12f + xLabels.y + (xName.y > 0f ? 8f + xName.y / 2f : 0f)), 0f);
-        yAxis.axisName.labelStyle.offset = new Vector3(
-            -Mathf.Ceil(12f + yLabels.x + (yName.x > 0f ? 8f + yName.x / 2f : 0f)), 0f, 0f);
+        if (grid != null && xAxis != null && yAxis != null &&
+            xAxis.context.labelObjectList.Count > 0 && yAxis.context.labelObjectList.Count > 0)
+        {
+            Vector2 xLabels = MeasureAxisLabels(xAxis);
+            Vector2 yLabels = MeasureAxisLabels(yAxis);
+            Vector2 xName = MeasureAxisName(xAxis);
+            Vector2 yName = MeasureAxisName(yAxis);
+            Vector3 margins = CalculateAxisMargins(xLabels, yLabels, xName, yName);
+            if (Mathf.Abs(grid.left - margins.x) > 0.5f) grid.left = margins.x;
+            if (Mathf.Abs(grid.bottom - margins.y) > 0.5f) grid.bottom = margins.y;
+            if (Mathf.Abs(grid.right - margins.z) > 0.5f) grid.right = margins.z;
+            xAxis.axisName.labelStyle.offset = new Vector3(0f,
+                -Mathf.Ceil(12f + xLabels.y + (xName.y > 0f ? 8f + xName.y / 2f : 0f)), 0f);
+            yAxis.axisName.labelStyle.offset = new Vector3(
+                -Mathf.Ceil(12f + yLabels.x + (yName.x > 0f ? 8f + yName.x / 2f : 0f)), 0f, 0f);
+        }
+        profilerWindowLayoutMs += (Stopwatch.GetTimestamp() - layoutStartTicks) * 1000.0 / Stopwatch.Frequency;
+        float dt = Time.unscaledDeltaTime;
+        if (dt > 0f)
+        {
+            profilerWindowFrames++;
+            profilerWindowElapsedSeconds += dt;
+            if (profilerWindowElapsedSeconds >= 1.0)
+                FlushProfilerWindow();
+        }
     }
 
     private static Vector2 MeasureAxisLabels(Axis axis)
@@ -163,6 +194,8 @@ public sealed class ChartManagerMR : MonoBehaviour
             subscribedBuffer.HistoryReset += OnHistoryReset;
         }
 
+        long rebuildStartTicks = Stopwatch.GetTimestamp();
+        long rebuildStartHeap = GC.GetTotalMemory(false);
         activeChart.SetMaxCache(0);
         activeChart.ClearData();
         ConfigureAxes();
@@ -175,6 +208,7 @@ public sealed class ChartManagerMR : MonoBehaviour
             foreach (AdditionalSeries entry in additionalSeries)
                 SetLatestLabel(entry.latestValueLabel, entry.metric, false, 0f);
         dataBuffer.CopySnapshotTo(snapshot);
+        int rebuiltCount = mode == ChartMode.LatestBars ? (snapshot.Count > 0 ? 1 : 0) : snapshot.Count;
         gapThresholdMilliseconds = GetGapThresholdMilliseconds();
         if (mode == ChartMode.Line)
             for (int i = 0; i < renderedMetrics.Count; i++)
@@ -186,6 +220,19 @@ public sealed class ChartManagerMR : MonoBehaviour
         else foreach (StationDataSample sample in snapshot) AppendSample(sample);
         snapshot.Clear();
         activeChart.RefreshChart();
+        double rebuildMs = (Stopwatch.GetTimestamp() - rebuildStartTicks) * 1000.0 / Stopwatch.Frequency;
+        double heapDeltaKb = (GC.GetTotalMemory(false) - rebuildStartHeap) / 1024.0;
+        WalcarkaProfiler.LogChartProfilerRow(
+            "REBUILD",
+            gameObject.name,
+            mode.ToString(),
+            GetPrimaryMetricLabel(),
+            renderedMetrics.Count,
+            rebuiltCount,
+            rebuildMs,
+            0.0,
+            0,
+            heapDeltaKb);
     }
 
     private bool InitializeChart()
@@ -320,7 +367,14 @@ public sealed class ChartManagerMR : MonoBehaviour
             RefreshFromBuffer();
             return;
         }
+        long appendStartTicks = Stopwatch.GetTimestamp();
+        long beforeSeq = lastRenderedSequence;
         AppendSample(sample);
+        if (lastRenderedSequence != beforeSeq)
+        {
+            profilerWindowAppendMs += (Stopwatch.GetTimestamp() - appendStartTicks) * 1000.0 / Stopwatch.Frequency;
+            profilerWindowPointsAdded++;
+        }
     }
 
     private void OnHistoryReset()
@@ -585,6 +639,45 @@ public sealed class ChartManagerMR : MonoBehaviour
     {
         string unit = GetMetricUnit(metric);
         return GetMetricName(metric) + (unit.Length == 0 ? string.Empty : " [" + unit + "]");
+    }
+
+    private string GetPrimaryMetricLabel()
+    {
+        if (mode == ChartMode.LatestBars) return MetricType.ForceRight.ToString();
+        if (mode == ChartMode.Scatter) return $"{scatterXMetric}_vs_{scatterYMetric}";
+        return selectedMetric.ToString();
+    }
+
+    private void ResetProfilerWindow()
+    {
+        profilerWindowElapsedSeconds = 0.0;
+        profilerWindowLayoutMs = 0.0;
+        profilerWindowAppendMs = 0.0;
+        profilerWindowPointsAdded = 0;
+        profilerWindowFrames = 0;
+        profilerWindowHeapStartBytes = GC.GetTotalMemory(false);
+    }
+
+    private void FlushProfilerWindow()
+    {
+        if (profilerWindowFrames <= 0 && profilerWindowPointsAdded <= 0)
+        {
+            ResetProfilerWindow();
+            return;
+        }
+        double heapDeltaKb = (GC.GetTotalMemory(false) - profilerWindowHeapStartBytes) / 1024.0;
+        WalcarkaProfiler.LogChartProfilerRow(
+            "WINDOW_1S",
+            gameObject.name,
+            mode.ToString(),
+            GetPrimaryMetricLabel(),
+            renderedMetrics.Count,
+            profilerWindowPointsAdded,
+            profilerWindowAppendMs,
+            profilerWindowLayoutMs,
+            profilerWindowFrames,
+            heapDeltaKb);
+        ResetProfilerWindow();
     }
 
     private void Unsubscribe()

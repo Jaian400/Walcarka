@@ -65,6 +65,7 @@ public sealed class ConnectionServiceMR : MonoBehaviour
     private int receivedSamples;
     private bool invalidSample;
     private bool protocolFailed;
+    private bool datasetTransferSpanActive;
 
     void Start()
     {
@@ -118,6 +119,8 @@ public sealed class ConnectionServiceMR : MonoBehaviour
                             timeout.CancelAfter(Math.Max(1, tcpConnectionTimeoutMs));
                             using (timeout.Token.Register(client.Close))
                             {
+                                bool tcpConnectSpan = false;
+                                WalcarkaProfiler.BeginTimedSpan("TCP_CONNECT", ref tcpConnectSpan);
                                 try
                                 {
                                     await client.ConnectAsync(endpoint.Address, endpoint.Port);
@@ -127,6 +130,10 @@ public sealed class ConnectionServiceMR : MonoBehaviour
                                 {
                                     attemptToken.ThrowIfCancellationRequested();
                                     throw new TimeoutException("Przekroczono czas połączenia TCP.");
+                                }
+                                finally
+                                {
+                                    WalcarkaProfiler.EndTimedSpan("TCP_CONNECT", ref tcpConnectSpan);
                                 }
                             }
                         }
@@ -230,23 +237,32 @@ public sealed class ConnectionServiceMR : MonoBehaviour
             if (tcpStream == null || !IsCurrent(session, lifetime.Token))
                 throw new OperationCanceledException("Brak połączenia z serwerem.");
             string url = new UriBuilder("http", ServerIpAddress, httpPort, "/datasets").Uri.AbsoluteUri;
-            using (var request = UnityWebRequest.Get(url))
+            bool httpSpan = false;
+            WalcarkaProfiler.BeginTimedSpan("HTTP_GET_DATASETS", ref httpSpan);
+            try
             {
-                request.timeout = Math.Max(1, httpTimeoutSeconds);
-                var operation = request.SendWebRequest();
-                while (!operation.isDone)
+                using (var request = UnityWebRequest.Get(url))
                 {
+                    request.timeout = Math.Max(1, httpTimeoutSeconds);
+                    var operation = request.SendWebRequest();
+                    while (!operation.isDone)
+                    {
+                        lifetime.Token.ThrowIfCancellationRequested();
+                        await Task.Yield();
+                    }
                     lifetime.Token.ThrowIfCancellationRequested();
-                    await Task.Yield();
+                    if (!IsCurrent(session, lifetime.Token)) throw new OperationCanceledException();
+                    if (request.result != UnityWebRequest.Result.Success)
+                        throw new IOException(request.error);
+                    var list = JsonUtility.FromJson<DatasetList>("{\"items\":" + request.downloadHandler.text + "}");
+                    if (list?.items == null) throw new FormatException("Niepoprawna lista zestawów.");
+                    AvailableDatasets = list.items;
+                    return AvailableDatasets;
                 }
-                lifetime.Token.ThrowIfCancellationRequested();
-                if (!IsCurrent(session, lifetime.Token)) throw new OperationCanceledException();
-                if (request.result != UnityWebRequest.Result.Success)
-                    throw new IOException(request.error);
-                var list = JsonUtility.FromJson<DatasetList>("{\"items\":" + request.downloadHandler.text + "}");
-                if (list?.items == null) throw new FormatException("Niepoprawna lista zestawów.");
-                AvailableDatasets = list.items;
-                return AvailableDatasets;
+            }
+            finally
+            {
+                WalcarkaProfiler.EndTimedSpan("HTTP_GET_DATASETS", ref httpSpan);
             }
         }
     }
@@ -338,6 +354,8 @@ public sealed class ConnectionServiceMR : MonoBehaviour
             timeout.CancelAfter(Math.Max(1, discoveryTimeoutMs));
             using (timeout.Token.Register(udp.Close))
             {
+                bool discoverySpan = false;
+                WalcarkaProfiler.BeginTimedSpan("UDP_DISCOVERY", ref discoverySpan);
                 try
                 {
                     byte[] request = Encoding.ASCII.GetBytes("DISCOVER_BACKEND_SERVICE");
@@ -358,6 +376,10 @@ public sealed class ConnectionServiceMR : MonoBehaviour
                     token.ThrowIfCancellationRequested();
                     return null;
                 }
+                finally
+                {
+                    WalcarkaProfiler.EndTimedSpan("UDP_DISCOVERY", ref discoverySpan);
+                }
             }
         }
     }
@@ -377,6 +399,7 @@ public sealed class ConnectionServiceMR : MonoBehaviour
                     incomingDatasetId = message.datasetId;
                     receivedSamples = 0;
                     invalidSample = false;
+                    WalcarkaProfiler.BeginTimedSpan("TCP_DATASET_TRANSFER", ref datasetTransferSpanActive);
                     if (requestPending && (FollowLatest || requestedDatasetId == message.datasetId)) requestPending = false;
                     SetDatasetStatus("Pobieranie zestawu...", false);
                     Notify(OnDatasetStarted);
@@ -394,6 +417,8 @@ public sealed class ConnectionServiceMR : MonoBehaviour
                     bool complete = !invalidSample && message.datasetId == incomingDatasetId && message.sampleCount == receivedSamples;
                     if (complete) CurrentDatasetId = incomingDatasetId;
                     incomingDatasetId = -1;
+                    WalcarkaProfiler.EndTimedSpan("TCP_DATASET_TRANSFER", ref datasetTransferSpanActive);
+                    if (!complete) WalcarkaProfiler.LogMarker("DATASET_REJECTED");
                     Notify(OnDatasetFinished, complete);
                     SetDatasetStatus(complete ? $"Dane odebrane: {receivedSamples}" : "Zestaw odrzucony: niepoprawne lub niepełne dane.", !complete);
                     break;
@@ -424,6 +449,7 @@ public sealed class ConnectionServiceMR : MonoBehaviour
         bool pending = IsLoading;
         requestPending = false;
         incomingDatasetId = -1;
+        WalcarkaProfiler.EndTimedSpan("TCP_DATASET_TRANSFER", ref datasetTransferSpanActive);
         if (pending) Notify(OnDatasetFinished, false);
     }
 
@@ -545,6 +571,7 @@ internal static class MRConnectionProtocol
         var availableSlots = new SemaphoreSlim(pendingLimit, pendingLimit);
         var header = new byte[4];
         var encoding = new UTF8Encoding(false, true);
+        bool wireDatasetSpan = false;
         try
         {
             while (await ReadExactlyAsync(stream, header, token).ConfigureAwait(false))
@@ -554,6 +581,10 @@ internal static class MRConnectionProtocol
                 if (!await ReadExactlyAsync(stream, payload, token).ConfigureAwait(false))
                     throw new EndOfStreamException("Połączenie zamknięto przed odebraniem treści ramki.");
                 string json = encoding.GetString(payload);
+                if (json.IndexOf("\"dataset_start\"", StringComparison.Ordinal) >= 0)
+                    WalcarkaProfiler.BeginTimedSpan("TCP_DATASET_WIRE", ref wireDatasetSpan);
+                else if (json.IndexOf("\"dataset_end\"", StringComparison.Ordinal) >= 0)
+                    WalcarkaProfiler.EndTimedSpan("TCP_DATASET_WIRE", ref wireDatasetSpan);
                 await availableSlots.WaitAsync(token).ConfigureAwait(false);
                 bool queued = false;
                 try
@@ -577,6 +608,7 @@ internal static class MRConnectionProtocol
         }
         finally
         {
+            WalcarkaProfiler.EndTimedSpan("TCP_DATASET_WIRE", ref wireDatasetSpan);
             MainThreadDispatcher.RunOnMainThread(availableSlots.Dispose);
         }
     }
