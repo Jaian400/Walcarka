@@ -1,0 +1,5 @@
+﻿device,rebuild_kind,n_rebuilds,mean_api_ms,median_api_ms,min_api_ms,max_api_ms,mean_heap_kb,median_heap_kb,max_heap_kb
+Q2,cold,15,3.13077,2.306,1.2277,7.2002,605.867,572,1048
+Q2,warm,103,0.366964,0.3624,0.23,0.7558,10.4466,12,32
+Q3,cold,19,2.32315,1.7366,0.0926,6.404,583.579,572,1048
+Q3,warm,103,0.264453,0.2296,0.0249,0.5565,9.70874,12,24

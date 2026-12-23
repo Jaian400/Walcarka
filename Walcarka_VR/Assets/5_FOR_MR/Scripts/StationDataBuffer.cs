@@ -101,7 +101,18 @@ public sealed class StationDataBuffer : MonoBehaviour
         if (!complete || received == null) return;
         received.Resize(Math.Max(1, maxSamples));
         history = received;
-        NotifyHistoryReset();
+        int listenerCount = HistoryReset != null ? HistoryReset.GetInvocationList().Length : 0;
+        int spikeBatchId = WalcarkaProfiler.BeginSpikeCapture(
+            "DATASET_COMMIT_REBUILD",
+            $"samples={history.Count},listeners={listenerCount},activeCharts={WalcarkaProfiler.ActiveChartCount}");
+        try
+        {
+            NotifyHistoryReset();
+        }
+        finally
+        {
+            WalcarkaProfiler.EndSpikeCapture(spikeBatchId);
+        }
     }
 
     public void ClearHistory()

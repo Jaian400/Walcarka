@@ -210,6 +210,8 @@ public sealed class StationPlacer : MonoBehaviour
             suspendedInteractions.Add(interactable);
             interactable.enabled = false;
         }
+        WalcarkaProfiler.SetPlacingPanels(true);
+        WalcarkaProfiler.TransitionStateWindow("PANEL_QUEUE", "MANUAL_PANEL_PLACEMENT");
         BeginCurrentPanel();
         return true;
     }
@@ -278,6 +280,8 @@ public sealed class StationPlacer : MonoBehaviour
         foreach (RayInteractable interactable in suspendedInteractions)
             if (interactable != null) interactable.enabled = true;
         suspendedInteractions.Clear();
+        WalcarkaProfiler.TransitionStateWindow("PANEL_QUEUE", null);
+        WalcarkaProfiler.SetPlacingPanels(false);
         Report(cancelled ? "Anulowano umieszczanie pozostałych paneli." : "Ustawiono wybrane panele.");
         PanelPlacementFinished?.Invoke(cancelled);
     }
@@ -290,9 +294,12 @@ public sealed class StationPlacer : MonoBehaviour
 
     private void RestartPlacementForMode(PlacementMode mode)
     {
-        StopPlacement();
+        StopPlacement(restarting: true);
         if (!ValidateConfigurationForMode(mode, out string error))
         {
+            bool placed = hasConfirmedPose && State == PlacementState.Placed;
+            WalcarkaProfiler.SetStationPlaced(placed);
+            WalcarkaProfiler.TransitionStateWindow("PLACEMENT", placed ? "STATION_PLACED_STATE" : null);
             Report(error, true);
             return;
         }
@@ -456,6 +463,11 @@ public sealed class StationPlacer : MonoBehaviour
         State = PlacementState.Placing;
         ManualRoot.gameObject.SetActive(false);
         ManualPreview.gameObject.SetActive(false);
+        if (!IsPlacingPanels)
+        {
+            WalcarkaProfiler.SetStationPlaced(false);
+            WalcarkaProfiler.TransitionStateWindow("PLACEMENT", "MANUAL_STATION_PLACEMENT");
+        }
         Report(manualMessage);
     }
 
@@ -527,7 +539,21 @@ public sealed class StationPlacer : MonoBehaviour
         }
         if (State == PlacementState.AwaitingTriggerRelease)
         {
-            if (!triggerHeld) CompletePlacement(candidatePose, "Ustawiono stację. X: ustaw ręcznie. Y: skanuj QR.");
+            if (!triggerHeld)
+            {
+                bool placingPanel = IsPlacingPanels;
+                string spikeTag = placingPanel ? "PANEL_PLACEMENT_CONFIRM" : "MANUAL_PLACEMENT_CONFIRM";
+                string spikeContext = placingPanel ? (CurrentPanel?.Id ?? "panel") : "StationRoot2";
+                int confirmSpikeId = WalcarkaProfiler.BeginSpikeCapture(spikeTag, spikeContext);
+                try
+                {
+                    CompletePlacement(candidatePose, "Ustawiono stację. X: ustaw ręcznie. Y: skanuj QR.");
+                }
+                finally
+                {
+                    WalcarkaProfiler.EndSpikeCapture(confirmSpikeId);
+                }
+            }
             return;
         }
         float delta = IsFinite(elapsed) ? Mathf.Clamp(elapsed, 0f, 0.1f) : 0f;
@@ -623,6 +649,8 @@ public sealed class StationPlacer : MonoBehaviour
         State = PlacementState.Placed;
         stationRoot.gameObject.SetActive(true);
         StopScanning();
+        WalcarkaProfiler.SetStationPlaced(true);
+        WalcarkaProfiler.TransitionStateWindow("PLACEMENT", "STATION_PLACED_STATE");
         foreach (var panel in stationRoot.GetComponentsInChildren<StationPanelNavigator>(true))
         {
             panel.gameObject.SetActive(true);
@@ -660,6 +688,8 @@ public sealed class StationPlacer : MonoBehaviour
             config.QRCodeTrackingEnabled = true;
             mruk.SceneSettings.TrackerConfiguration = config;
             if (hideUntilPlaced) stationRoot.gameObject.SetActive(false);
+            WalcarkaProfiler.SetStationPlaced(false);
+            WalcarkaProfiler.TransitionStateWindow("PLACEMENT", "QR_SCANNING");
             mruk.GetTrackables(trackables);
             foreach (MRUKTrackable trackable in trackables) OnTrackableAdded(trackable);
             Report("Spójrz na kod QR: " + expectedPayload);
@@ -710,14 +740,24 @@ public sealed class StationPlacer : MonoBehaviour
             }
             if (selected == null) return;
         }
-        Transform marker = selected.transform;
-        Vector3 referencePosition = marker.position + marker.rotation * positionOffset;
-        Quaternion referenceRotation = marker.rotation * Quaternion.Euler(rotationOffsetEuler);
-        Quaternion rootRotation = referenceRotation * Quaternion.Inverse(referenceLocalRotation);
-        CompletePlacement(new Pose(referencePosition - rootRotation * referenceLocalPosition, rootRotation), "Placed station at QR: " + expectedPayload);
+        int lockSpikeId = WalcarkaProfiler.BeginSpikeCapture("QR_PLACEMENT_LOCK", expectedPayload);
+        try
+        {
+            Transform marker = selected.transform;
+            Vector3 referencePosition = marker.position + marker.rotation * positionOffset;
+            Quaternion referenceRotation = marker.rotation * Quaternion.Euler(rotationOffsetEuler);
+            Quaternion rootRotation = referenceRotation * Quaternion.Inverse(referenceLocalRotation);
+            CompletePlacement(new Pose(referencePosition - rootRotation * referenceLocalPosition, rootRotation), "Placed station at QR: " + expectedPayload);
+        }
+        finally
+        {
+            WalcarkaProfiler.EndSpikeCapture(lockSpikeId);
+        }
     }
 
-    private void StopPlacement()
+    private void StopPlacement() => StopPlacement(restarting: false);
+
+    private void StopPlacement(bool restarting)
     {
         if (IsPlacingPanels)
         {
@@ -731,6 +771,12 @@ public sealed class StationPlacer : MonoBehaviour
         triggerArmed = false;
         hasCandidate = false;
         State = hasConfirmedPose ? PlacementState.Placed : PlacementState.Idle;
+        if (!restarting)
+        {
+            bool placed = hasConfirmedPose && State == PlacementState.Placed;
+            WalcarkaProfiler.SetStationPlaced(placed);
+            WalcarkaProfiler.TransitionStateWindow("PLACEMENT", placed ? "STATION_PLACED_STATE" : null);
+        }
         if (!wasPlacing || stationRoot == null) return;
         if (hasConfirmedPose) stationRoot.SetPositionAndRotation(confirmedPose.position, confirmedPose.rotation);
         stationRoot.gameObject.SetActive(hasConfirmedPose || stationWasActive);

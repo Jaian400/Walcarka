@@ -166,6 +166,9 @@ public sealed class PanelPickPanelsController : MonoBehaviour
             placementController == null || !placementController.HasPlaced || placementController.IsPlacementInProgress) return;
         var pending = new List<StationPlacer.PanelTarget>();
         var requested = new List<string>();
+        int prepareSpikeId = WalcarkaProfiler.BeginSpikeCapture(
+            "PANEL_ACCEPT_PREPARE",
+            $"selected={SelectedCount}");
         try
         {
             foreach (ChartChoice choice in charts)
@@ -185,6 +188,10 @@ public sealed class PanelPickPanelsController : MonoBehaviour
             Status = "Could not prepare chart panels.";
             Debug.LogException(exception, this);
             return;
+        }
+        finally
+        {
+            WalcarkaProfiler.EndSpikeCapture(prepareSpikeId);
         }
         ownsPlacement = pending.Count > 0;
         if (ownsPlacement && !placementController.BeginPanelPlacement(pending))

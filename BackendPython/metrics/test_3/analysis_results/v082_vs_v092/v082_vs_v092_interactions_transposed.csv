@@ -1,0 +1,13 @@
+﻿Urządzenie – Wersja i operacja;Liczba;Czas obsługi – śr. (med.) [ms];Skok klatki – śr. (med.) [ms];p95 skoku [ms];Udział > 27,78 ms [%]
+Quest 2 – v0.8.2 PAGE_SWITCH_V082;118;5,56 (5,25);26,73 (25,23);35,23;26,3
+Quest 2 – v0.9.2 PAGE_SWITCH_V092;31;3,46 (3,48);20,64 (19,71);24,05;0,0
+Quest 2 – v0.9.2 PANEL_ACCEPT_PREPARE;15;25,18 (20,99);40,99 (37,84);74,78;80,0
+Quest 2 – v0.9.2 PANEL_PLACEMENT_CONFIRM;42;2,52 (2,57);25,95 (21,93);35,56;21,4
+Quest 2 – v0.8.2 DATASET_COMMIT (<=1 wykr.);9;0,43 (0,57);—;—;—
+Quest 2 – v0.9.2 DATASET_COMMIT (do 4 wykr.);22;1,46 (1,62);33,13 (34,59);41,40;86,4
+Quest 3 – v0.8.2 PAGE_SWITCH_V082;108;2,99 (2,69);21,50 (20,25);32,74;7,4
+Quest 3 – v0.9.2 PAGE_SWITCH_V092;22;2,65 (2,57);18,70 (18,09);22,14;0,0
+Quest 3 – v0.9.2 PANEL_ACCEPT_PREPARE;19;16,26 (13,98);30,42 (27,12);51,89;36,8
+Quest 3 – v0.9.2 PANEL_PLACEMENT_CONFIRM;54;1,75 (1,78);22,32 (19,19);50,45;7,4
+Quest 3 – v0.8.2 DATASET_COMMIT (<=1 wykr.);9;0,31 (0,40);—;—;—
+Quest 3 – v0.9.2 DATASET_COMMIT (do 4 wykr.);20;0,85 (0,93);21,27 (21,21);27,16;5,0

@@ -100,6 +100,8 @@ public sealed class StationPanelNavigator : MonoBehaviour
     private void OnDisable()
     {
         if (runtimeRoot != null) runtimeRoot.SetActive(false);
+        if (pages != null && pages.Length > 1)
+            WalcarkaProfiler.TransitionStateWindow("STATION_PAGE", null);
     }
 
     private void BuildPages()
@@ -183,6 +185,7 @@ public sealed class StationPanelNavigator : MonoBehaviour
         Canvas.ForceUpdateCanvases();
         foreach (var overlay in GetComponentsInChildren<OVROverlayCanvas>())
             overlay.SetFrameDirty();
+        UpdateActivePageProfilerWindow();
     }
 
     private bool ValidateConfiguration(out string error)
@@ -271,15 +274,51 @@ public sealed class StationPanelNavigator : MonoBehaviour
     private void ShowPage(int index)
     {
         if (currentIndex == index) return;
-        if (currentIndex >= 0) instances[currentIndex].SetActive(false);
-        currentIndex = index;
-        instances[currentIndex].SetActive(true);
-        if (runtimeRoot.activeInHierarchy) RestorePageVisibility();
+        bool isRuntimeSwitch = initialized && currentIndex >= 0;
+        string fromPageId = isRuntimeSwitch ? pages[currentIndex].pageId : string.Empty;
+        string toPageId = index >= 0 && index < pages.Length ? pages[index].pageId : string.Empty;
+        int spikeBatchId = isRuntimeSwitch
+            ? WalcarkaProfiler.BeginSpikeCapture("PAGE_SWITCH_V092", $"{gameObject.name}:{fromPageId}->{toPageId}")
+            : 0;
+        try
+        {
+            if (currentIndex >= 0) instances[currentIndex].SetActive(false);
+            currentIndex = index;
+            instances[currentIndex].SetActive(true);
+            if (runtimeRoot.activeInHierarchy) RestorePageVisibility();
 
-        ChartPage page = pages[currentIndex];
-        string title = string.IsNullOrWhiteSpace(page.displayName) ? page.prefab.name : page.displayName;
-        if (pageLabel != null) pageLabel.text = $"Panel {currentIndex + 1}/{pages.Length}";
-        onPageChanged?.Invoke(page.pageId);
+            ChartPage page = pages[currentIndex];
+            string title = string.IsNullOrWhiteSpace(page.displayName) ? page.prefab.name : page.displayName;
+            if (pageLabel != null) pageLabel.text = $"Panel {currentIndex + 1}/{pages.Length}";
+            onPageChanged?.Invoke(page.pageId);
+        }
+        finally
+        {
+            if (spikeBatchId != 0)
+                WalcarkaProfiler.EndSpikeCapture(spikeBatchId);
+        }
+    }
+
+    private void UpdateActivePageProfilerWindow()
+    {
+        if (!Application.isPlaying || pages == null || pages.Length <= 1)
+            return;
+        if (!isActiveAndEnabled || !initialized || runtimeRoot == null || !runtimeRoot.activeInHierarchy ||
+            currentIndex < 0 || currentIndex >= pages.Length)
+        {
+            WalcarkaProfiler.TransitionStateWindow("STATION_PAGE", null);
+            return;
+        }
+
+        string pageId = pages[currentIndex].pageId;
+        string tag;
+        if (string.Equals(pageId, "overview", StringComparison.OrdinalIgnoreCase))
+            tag = "STATION_PAGE_OVERVIEW";
+        else if (string.Equals(pageId, "pick", StringComparison.OrdinalIgnoreCase))
+            tag = "STATION_PAGE_PICK";
+        else
+            tag = "STATION_PAGE_OTHER";
+        WalcarkaProfiler.TransitionStateWindow("STATION_PAGE", tag);
     }
 
     private void SetNavigationVisible(bool visible)

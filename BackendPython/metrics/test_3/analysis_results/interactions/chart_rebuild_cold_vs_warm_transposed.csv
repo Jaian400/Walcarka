@@ -1,0 +1,5 @@
+﻿Metryka;Quest 2 – Pierwsze (cold);Quest 2 – Ponowne (warm);Quest 3 – Pierwsze (cold);Quest 3 – Ponowne (warm)
+Liczba przebudowań (REBUILD);15;103;19;103
+Czas API XCharts – średnia (mediana) [ms];3,13 (2,31);0,37 (0,36);2,32 (1,74);0,26 (0,23)
+Czas API XCharts – min / max [ms];1,23 / 7,20;0,23 / 0,76;0,09 / 6,40;0,02 / 0,56
+Przyrost sterty – średnia (mediana) [KB];605,9 (572,0);10,4 (12,0);583,6 (572,0);9,7 (12,0)
